@@ -6,7 +6,7 @@ Each person works **on their own laptop, logged in to their own GitHub account**
 | Day | Hashir (ahashir541) | Ibadullah (Ibadullah27) |
 |-----|---------------------|-------------------------|
 | 0 | Create Issues #2 to #11 from this file | Accept invite, review and merge PR #1 |
-| 1 | H1: Project setup (Next.js, Express, shared packages, CI) | I1: Design system and site layout (starts after H1 is merged) |
+| 1 | H1: Project setup (Next.js, Express, shared packages, CI) | I1: Design system and site layout (builds on the H1 branch) |
 | 2 | H2: Database tables, seed data, RLS | I2: Home page and catalog pages (mock data first) |
 | 3 | H3: Pricing engine and quote API | I3: Catalog API, connect catalog pages to it |
 | 4 | H4: Custom Frame Studio with live price | I4: Cart, checkout, order ID |
@@ -16,10 +16,11 @@ GitHub Issues (milestone `v1.0`): H1 #2 · I1 #3 · H2 #4 · I2 #5 · H3 #6 · I
 
 Rules for every task:
 
-1. Start from fresh `main`, make a new branch, build, commit in small steps, push, open a PR.
-2. The **other partner reviews** the PR (at least one comment or approval) and **merges** it.
-3. After any merge, both partners run `git checkout main` and `git pull` before starting the next task.
-4. If two PRs touch the same file (likely on Day 3), the second one gets a merge conflict. Fix it yourself, with Claude explaining. This is part of the learning.
+1. **Nobody waits for anybody.** Each partner works through their own tasks at their own pace.
+2. Start each task from fresh `main` (`git checkout main && git pull`), make a new branch, build, commit in small steps, push, open a PR.
+3. If something your task needs is not merged yet, branch from your partner's pushed branch instead (e.g. `git checkout -b feature/design-system origin/setup/monorepo`), or use a small stub/mock and replace it later. Say so in the PR description.
+4. `main` needs **one approval from the other partner** before a PR can merge. Reviews do not block work: review each other's open PRs in batches (e.g. every evening), leave at least one real comment, approve, and merge.
+5. If two PRs touch the same file, the later one gets a merge conflict. Fix it yourself, with Claude explaining. This is part of the learning.
 
 ---
 
@@ -115,10 +116,10 @@ Replace the placeholder frontend/ and backend/ folders with the monorepo describ
 Done when: npm run dev shows the Next.js page and /api/v1/health, npm test passes, CI is green on the PR.
 ```
 
-### I1 — Design system and layout (Ibadullah, Day 1, after H1 is merged)
+### I1 — Design system and layout (Ibadullah, Day 1)
 
 ```text
-Task I1, Issue #N, branch: feature/design-system
+Task I1, Issue #3, branch: feature/design-system (create it from origin/setup/monorepo if H1 is not merged yet)
 In apps/web only:
 - Tailwind theme with the colour, font and spacing tokens from the master prompt; dark mode support.
 - Fonts via next/font: Inter, Playfair Display, Noto Nastaliq Urdu (for later Urdu support).
