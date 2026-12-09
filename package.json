@@ -18,6 +18,8 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }
