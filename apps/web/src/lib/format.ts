@@ -11,3 +11,8 @@ export function formatPKR(paisa: number): string {
 export function mmToInchesLabel(mm: number): string {
   return `${(mm / 25.4).toFixed(1)} in`;
 }
+
+/** "wood" -> "Wood", for showing stored values like a material or style. */
+export function capitalise(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}

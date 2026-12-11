@@ -5,9 +5,7 @@ import { FrameGallery } from "@/components/catalog/FrameGallery";
 import { SizePicker } from "@/components/catalog/SizePicker";
 import { Badge } from "@/components/ui/Badge";
 import { getProduct } from "@/lib/api";
-import { mmToInchesLabel } from "@/lib/format";
-
-const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+import { capitalise, mmToInchesLabel } from "@/lib/format";
 
 type FramePageProps = {
   // In Next.js 15 route params arrive as a Promise.
