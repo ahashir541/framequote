@@ -31,8 +31,8 @@ export function FrameCard({ frame, artwork = 0, headingLevel: Heading = "h3" }: 
         </Heading>
         {frame.bestSeller && <Badge variant="gold">Best seller</Badge>}
       </div>
-      <p className="text-sm text-muted capitalize">
-        {frame.material} · {frame.faceWidthMm} mm face
+      <p className="text-sm text-muted">
+        <span className="capitalize">{frame.material}</span> · {frame.faceWidthMm} mm face
       </p>
       <p className="mt-1 font-semibold">From {formatPKR(startingPrice(frame))}</p>
     </article>
