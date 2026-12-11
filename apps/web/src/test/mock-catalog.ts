@@ -1,8 +1,8 @@
-import type { FrameProduct, FrameSize, QuantityBreak } from "./catalog-types";
+import type { FrameProduct, FrameSize, QuantityBreak } from "@framequote/types";
 
 /*
-  Mock catalog used until the real API exists (task I3).
-  The data looks like what the database will hold: prices in paisa, lengths in mm.
+  Mock catalog for tests only. The pages now load real data from the API (I3);
+  tests use this list so they do not need the API running.
 */
 
 // Standard ready-made sizes, in inches.
@@ -46,7 +46,7 @@ const RETAIL_BREAKS: QuantityBreak[] = [
   { minQty: 25, discountPercent: 15 },
 ];
 
-export const mockCatalog: FrameProduct[] = [
+const rows: Array<Omit<FrameProduct, "fromPricePaisa">> = [
   {
     id: "mld-golden-crystal",
     slug: "golden-crystal",
@@ -253,12 +253,8 @@ export const mockCatalog: FrameProduct[] = [
   },
 ];
 
-/** Finds one frame by its URL slug, or undefined if there is none. */
-export function getFrameBySlug(slug: string): FrameProduct | undefined {
-  return mockCatalog.find((frame) => frame.slug === slug);
-}
-
-/** The cheapest size of a frame, shown as "From Rs ..." on cards. */
-export function startingPrice(frame: FrameProduct): number {
-  return Math.min(...frame.sizes.map((size) => size.pricePaisa));
-}
+/** The mock frames in the same shape the API sends, with fromPricePaisa filled in. */
+export const mockCatalog: FrameProduct[] = rows.map((row) => ({
+  ...row,
+  fromPricePaisa: Math.min(...row.sizes.map((size) => size.pricePaisa)),
+}));
