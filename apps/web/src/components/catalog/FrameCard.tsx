@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
-import type { FrameProduct } from "@/lib/catalog-types";
+import type { FrameProduct } from "@framequote/types";
 import { formatPKR } from "@/lib/format";
-import { startingPrice } from "@/lib/mock-catalog";
 import { FramePreview } from "./FramePreview";
 
 type FrameCardProps = {
@@ -36,7 +35,7 @@ export function FrameCard({ frame, artwork = 0, headingLevel: Heading = "h3" }: 
       <p className="text-sm text-muted">
         <span className="capitalize">{frame.material}</span> · {frame.faceWidthMm} mm face
       </p>
-      <p className="mt-1 font-semibold">From {formatPKR(startingPrice(frame))}</p>
+      <p className="mt-1 font-semibold">From {formatPKR(frame.fromPricePaisa)}</p>
     </article>
   );
 }

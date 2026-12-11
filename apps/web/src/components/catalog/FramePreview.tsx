@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { FrameProduct } from "@/lib/catalog-types";
+import type { FrameProduct } from "@framequote/types";
 import { cn } from "@/lib/cn";
 
 /*

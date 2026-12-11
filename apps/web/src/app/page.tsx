@@ -2,12 +2,14 @@ import Link from "next/link";
 import { FrameCard } from "@/components/catalog/FrameCard";
 import { FramePreview } from "@/components/catalog/FramePreview";
 import { buttonClasses } from "@/components/ui/Button";
-import { getFrameBySlug, mockCatalog } from "@/lib/mock-catalog";
+import { getProducts } from "@/lib/api";
 
-// Home page: a hero with one framed piece, then the 8 best sellers.
-export default function Home() {
-  const heroFrame = getFrameBySlug("walnut-classic") ?? mockCatalog[0];
-  const bestSellers = mockCatalog.filter((frame) => frame.bestSeller).slice(0, 8);
+// Home page: a hero with one framed piece, then the 8 best sellers, loaded from the API.
+export default async function Home() {
+  // "featured" puts best sellers first, so one request gives us everything we need.
+  const { items } = await getProducts({ sort: "featured", page: 1, pageSize: 24 });
+  const bestSellers = items.filter((frame) => frame.bestSeller).slice(0, 8);
+  const heroFrame = items.find((frame) => frame.slug === "walnut-classic") ?? items[0];
 
   return (
     <>
@@ -33,7 +35,7 @@ export default function Home() {
 
         {/* The framed piece: a wall with one frame hanging on it */}
         <div className="rounded-card bg-stage px-[18%] py-12">
-          <FramePreview frame={heroFrame} artwork={1} />
+          {heroFrame && <FramePreview frame={heroFrame} artwork={1} />}
         </div>
       </section>
 
