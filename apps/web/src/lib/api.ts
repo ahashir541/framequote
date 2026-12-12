@@ -1,0 +1,47 @@
+import type { FrameProduct, ProductListResponse } from "@framequote/types";
+import { cache } from "react";
+import { toQueryString, type CatalogFilters } from "./catalog-filters";
+
+/*
+  Talks to our Express API. These functions run on the Next.js server
+  (inside server components), so the browser never calls the API directly
+  and the API address is not a secret.
+*/
+
+const API_URL = process.env.API_URL ?? "http://localhost:4000";
+
+/** Thrown when the API answers with an error, so the page can show a message. */
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    path: string,
+  ) {
+    super(`API request ${path} failed with status ${status}`);
+  }
+}
+
+async function getJson<T>(path: string): Promise<T> {
+  // no-store: always ask the API, so prices are never out of date.
+  const res = await fetch(`${API_URL}/api/v1${path}`, { cache: "no-store" });
+  if (!res.ok) throw new ApiError(res.status, path);
+  return (await res.json()) as T;
+}
+
+/** One page of frames, filtered and sorted by the API. */
+export function getProducts(filters: CatalogFilters): Promise<ProductListResponse> {
+  return getJson<ProductListResponse>(`/catalog/products${toQueryString(filters)}`);
+}
+
+/**
+ * One frame, or null if there is no such frame (the page then shows 404).
+ * React's cache() means the page and its <title> share one API call per request.
+ */
+export const getProduct = cache(async (slug: string): Promise<FrameProduct | null> => {
+  try {
+    return await getJson<FrameProduct>(`/catalog/products/${encodeURIComponent(slug)}`);
+  } catch (error) {
+    // 404 = not found; 400 = the slug has characters a real slug never has. Both mean "no such frame".
+    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return null;
+    throw error;
+  }
+});

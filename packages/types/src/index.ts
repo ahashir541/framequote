@@ -11,3 +11,7 @@ export type OrderStage =
   | "delivered"
   | "on_hold"
   | "cancelled";
+
+// Catalog types (frames, sizes, studio materials). The ".js" ending lets both
+// the API (Node ESM) and the web app (bundler) find catalog.ts.
+export type * from "./catalog.js";
