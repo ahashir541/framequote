@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { buttonClasses } from "@/components/ui/Button";
-import type { FrameProduct } from "@/lib/catalog-types";
+import type { FrameProduct } from "@framequote/types";
 import { cn } from "@/lib/cn";
 import { formatPKR } from "@/lib/format";
 
