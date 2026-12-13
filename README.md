@@ -13,7 +13,7 @@ FrameQuote helps wholesale buyers and shop customers get an instant price for a 
 
 ## Getting started
 
-Requirements: Node.js 20 or newer, npm, Git.
+Requirements: Node.js 22 or newer, npm, Git.
 
 ```bash
 git clone https://github.com/ahashir541/framequote.git
