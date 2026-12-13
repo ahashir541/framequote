@@ -1,0 +1,16 @@
+# Render blueprint for the API (web goes on Vercel, root dir apps/web)
+services:
+  - type: web
+    name: framequote-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.api
+    plan: starter
+    healthCheckPath: /api/v1/health
+    disk: { name: orders, mountPath: /data, sizeGB: 1 }
+    envVars:
+      - key: QUOTE_TOKEN_SECRET
+        generateValue: true
+      - key: ADMIN_KEY
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
