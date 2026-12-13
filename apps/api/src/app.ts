@@ -5,6 +5,7 @@ import { createCatalogRouter } from "./catalog/routes.js";
 import { type LoadPricingData, loadFromCatalog, loadFromSupabase } from "./pricing-data.js";
 import { ordersRouter } from "./orders/routes.js";
 import { OrderStore } from "./orders/store.js";
+import { trackingRouter } from "./orders/tracking.js";
 import { pricingRouter } from "./routes/pricing.js";
 import { seedCatalogSource, type CatalogSource } from "./catalog/source.js";
 
@@ -21,6 +22,10 @@ type AppOptions = {
 export function createApp({ catalogSource = seedCatalogSource, loadPricing = process.env.SUPABASE_URL ? loadFromSupabase : loadFromCatalog(catalogSource), orders = new OrderStore(process.env.ORDERS_FILE) }: AppOptions = {}) {
   const app = express();
 
+  // Behind a host's proxy every visitor seems to have the proxy's IP address, which would break the
+  // tracking limit. TRUST_PROXY is how many proxies are in front of us (0 = none, for local use).
+  app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 0));
+
   app.use(helmet());
   app.use(cors({ origin: process.env.WEB_ORIGIN ?? "http://localhost:3000" }));
   app.use(express.json({ limit: "1mb" }));
@@ -32,6 +37,8 @@ export function createApp({ catalogSource = seedCatalogSource, loadPricing = pro
   app.use("/api/v1", createCatalogRouter(catalogSource));
   app.use("/api/v1/pricing", pricingRouter(loadPricing));
   app.use("/api/v1", ordersRouter(loadPricing, orders, process.env.WEB_ORIGIN ?? "http://localhost:3000"));
+
+  app.use("/api/v1", trackingRouter(orders));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });

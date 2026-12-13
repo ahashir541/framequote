@@ -36,12 +36,6 @@ describe("orders", () => {
     expect(res.status).toBe(400);
   });
 
-  it("tracks only with the right phone", async () => {
-    const { body } = await place();
-    expect((await request(app).get(`/api/v1/orders/track?code=${body.code}&phone=03001234567`)).status).toBe(200);
-    expect((await request(app).get(`/api/v1/orders/track?code=${body.code}&phone=03009999999`)).status).toBe(404);
-  });
-
   it("returns the gift message for a gift order", async () => {
     const { body } = await place({ gift: { from: "Ali", to: "Ammi", message: "Happy birthday!" } });
     const gift = await request(app).get(`/api/v1/gifts/${body.giftToken}`);

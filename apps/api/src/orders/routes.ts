@@ -3,14 +3,10 @@ import { z } from "zod";
 import { PricingError, price } from "@framequote/pricing";
 import type { LoadPricingData } from "../pricing-data.js";
 import { QuoteRequest } from "../routes/pricing.js";
+import { Phone } from "./phone.js";
 import { canMove } from "./stages.js";
 import { OrderStore, type Order } from "./store.js";
 import { statusMessageLink } from "./whatsapp.js";
-
-const Phone = z
-  .string()
-  .transform((p) => p.replace(/[\s-]/g, ""))
-  .pipe(z.string().regex(/^03\d{9}$/, "Use the format 03XX-XXXXXXX"));
 
 const CreateOrder = z
   .object({
@@ -36,7 +32,7 @@ const CreateOrder = z
 
 const STAGES = ["confirmed", "printing", "assembly", "qc_packing", "shipped", "delivered", "on_hold", "cancelled"] as const;
 
-/** What a customer may see about an order. */
+/** What the buyer gets back right after placing an order. Tracking shows less: see tracking.ts. */
 function publicView(o: Order) {
   return {
     code: o.code,
@@ -83,14 +79,6 @@ export function ordersRouter(load: LoadPricingData, store: OrderStore, webOrigin
       if (err instanceof PricingError) return res.status(400).json({ error: err.message });
       next(err);
     }
-  });
-
-  // Tracking needs the code AND the phone, so nobody can browse other people's orders.
-  router.get("/orders/track", (req, res) => {
-    const q = z.object({ code: z.string().min(4).max(12), phone: Phone }).safeParse(req.query);
-    const order = q.success ? store.get(q.data.code) : undefined;
-    if (!order || !q.success || order.phone !== q.data.phone) return res.status(404).json({ error: "Order not found" });
-    res.json(publicView(order));
   });
 
   router.get("/gifts/:token", (req, res) => {
