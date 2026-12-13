@@ -93,7 +93,7 @@ export default function AdminPage() {
           ].map(([label, value]) => (
             <div key={label} className="rounded-card border border-border bg-surface p-5 transition hover:-translate-y-1 hover:shadow-lg">
               <p className="text-sm text-muted">{label}</p>
-              <p className="mt-1 font-heading text-2xl">{value}</p>
+              <p className="mt-1 font-display text-2xl">{value}</p>
             </div>
           ))}
         </div>
