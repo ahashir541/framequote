@@ -2,7 +2,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { seedCatalogSource } from "../src/catalog/source.js";
-import { OrderStore } from "../src/orders/store.js";
+import { MemoryOrderStore } from "../src/orders/memory-store.js";
 import { loadFromCatalog, type LoadPricingData } from "../src/pricing-data.js";
 
 /*
@@ -40,7 +40,7 @@ beforeEach(() => {
     if (!data || minPricePaisa === undefined) return data;
     return { ...data, rules: { ...data.rules, minPricePaisa } };
   };
-  app = createApp({ loadPricing, orders: new OrderStore() });
+  app = createApp({ loadPricing, orders: new MemoryOrderStore() });
 });
 
 const quote = (body: object) => request(app).post("/api/v1/pricing/quote").send(body);
@@ -62,6 +62,10 @@ describe("acceptance tests", () => {
     expect(res.body.breakdown.totalPaisa).toBe(2 * (moulding + mat + glass + labour));
 
     expect((await quote({ ...frame, widthMm: 0 })).status).toBe(400);
+    // Frames are 4 to 60 inches.
+    expect((await quote({ ...frame, widthMm: 100 })).status).toBe(400);
+    expect((await quote({ ...frame, widthMm: 102, heightMm: 1524 })).status).toBe(200);
+    expect((await quote({ ...frame, heightMm: 1525 })).status).toBe(400);
     expect((await quote({ ...frame, heightMm: -5 })).status).toBe(400);
   });
 

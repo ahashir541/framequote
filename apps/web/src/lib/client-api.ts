@@ -3,6 +3,16 @@
 // Calls our Express API straight from the browser (for live prices, checkout, tracking and admin).
 export const PUBLIC_API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
+/** Thrown when the API answers with an error. `data` is the whole answer, for pages that need details. */
+export class ApiFetchError extends Error {
+  constructor(
+    public status: number,
+    public data: { error?: string },
+  ) {
+    super(data.error ?? `Request failed (${status})`);
+  }
+}
+
 export async function apiFetch<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const res = await fetch(`${PUBLIC_API}/api/v1${path}`, {
     ...init,
@@ -10,7 +20,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit & { json?: un
     body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status})`);
+  if (!res.ok) throw new ApiFetchError(res.status, data);
   return data as T;
 }
 

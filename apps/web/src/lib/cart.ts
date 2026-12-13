@@ -1,11 +1,19 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-import type { QuoteRequest } from "./client-api";
+import type { FrameLook } from "@/components/studio/FramedArt";
+import type { Breakdown, QuoteRequest } from "./client-api";
 
-export type CartItem = QuoteRequest & { id: string; label: string; unitPricePaisa: number; swatch?: string };
+export type CartItem = {
+  id: string;
+  label: string;
+  request: QuoteRequest; // what we send to the API: only ids, sizes and quantity
+  breakdown: Breakdown; // the price the server gave, shown to the buyer
+  look: FrameLook; // how to draw the small preview
+};
 
-const KEY = "framequote-cart";
+// "v2" because items are saved in a new shape. Carts saved in the old shape are ignored.
+const KEY = "framequote-cart-v2";
 const listeners = new Set<() => void>();
 let cached: CartItem[] | null = null;
 
@@ -39,6 +47,12 @@ export function useCart() {
   );
   const add = useCallback((item: Omit<CartItem, "id">) => write([...read(), { ...item, id: crypto.randomUUID() }]), []);
   const remove = useCallback((id: string) => write(read().filter((i) => i.id !== id)), []);
+  /** Puts new prices from the server in the cart, in the same order as the items. */
+  const updatePrices = useCallback(
+    (breakdowns: Breakdown[]) => write(read().map((item, index) => ({ ...item, breakdown: breakdowns[index] ?? item.breakdown }))),
+    [],
+  );
   const clear = useCallback(() => write([]), []);
-  return { items, add, remove, clear };
+  const totalPaisa = items.reduce((sum, item) => sum + item.breakdown.totalPaisa, 0);
+  return { items, totalPaisa, add, remove, updatePrices, clear };
 }

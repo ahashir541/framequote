@@ -1,14 +1,18 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
 import type { Breakdown } from "@framequote/pricing";
 import type { OrderStage } from "@framequote/types";
 
 export type Gift = { token: string; from: string; to: string; message: string; photo?: string };
 
-export type OrderItem = { label: string; request: Record<string, unknown>; breakdown: Breakdown };
+/** One line of an order. It keeps its own copy of the price, so later price changes never touch it. */
+export type OrderItem = {
+  label: string;
+  request: Record<string, unknown>;
+  breakdown: Breakdown;
+  priceRuleId: number; // the version of the price rules that was used
+};
 
-export type HistoryEntry = { from: OrderStage | null; to: OrderStage; note?: string; at: string };
+export type HistoryEntry = { from: OrderStage | null; to: OrderStage; note?: string | null; at: string };
 
 export type Order = {
   code: string;
@@ -20,62 +24,28 @@ export type Order = {
   items: OrderItem[];
   totalPaisa: number;
   status: OrderStage;
-  pausedAt?: OrderStage;
+  pausedAt?: OrderStage | null;
   history: HistoryEntry[];
-  gift?: Gift;
+  gift?: Gift | null;
   createdAt: string;
 };
 
-/*
-  In-memory order store for the demo. It has the same shape as the Supabase
-  orders / order_items / status_history tables, and resets when the API restarts.
-*/
-export class OrderStore {
-  private orders = new Map<string, Order>();
-  private nextCode = 1001;
+export type NewOrder = Omit<Order, "code" | "status" | "pausedAt" | "history" | "createdAt">;
 
-  // With a file path, orders survive restarts (ORDERS_FILE env in production).
-  constructor(private file?: string) {
-    if (file && existsSync(file)) {
-      const saved = JSON.parse(readFileSync(file, "utf8")) as Order[];
-      for (const o of saved) this.orders.set(o.code, o);
-      this.nextCode = 1001 + saved.length;
-    }
-  }
+/**
+ * Where orders are kept. The routes only know this interface, so the same code works with
+ * - SupabaseOrderStore: the real database
+ * - MemoryOrderStore: for tests, and for running without a database
+ */
+export interface OrderStore {
+  create(order: NewOrder): Promise<Order>;
+  get(code: string): Promise<Order | null>;
+  list(): Promise<Order[]>;
+  findGift(token: string): Promise<Order | null>;
+  /** Moves an order from one stage to another. Returns null if it is no longer at `from`. */
+  changeStatus(code: string, from: OrderStage, to: OrderStage, note?: string): Promise<Order | null>;
+}
 
-  save(): void {
-    if (!this.file) return;
-    mkdirSync(dirname(this.file), { recursive: true });
-    writeFileSync(this.file, JSON.stringify([...this.orders.values()]));
-  }
-
-  create(data: Omit<Order, "code" | "status" | "history" | "createdAt">): Order {
-    const now = new Date().toISOString();
-    const order: Order = {
-      ...data,
-      code: `FQ-${this.nextCode++}`,
-      status: "confirmed",
-      history: [{ from: null, to: "confirmed", at: now }],
-      createdAt: now,
-    };
-    this.orders.set(order.code, order);
-    this.save();
-    return order;
-  }
-
-  get(code: string): Order | undefined {
-    return this.orders.get(code.toUpperCase());
-  }
-
-  list(): Order[] {
-    return [...this.orders.values()].reverse();
-  }
-
-  findGift(token: string): Order | undefined {
-    return [...this.orders.values()].find((o) => o.gift?.token === token);
-  }
-
-  static giftToken(): string {
-    return randomBytes(9).toString("base64url");
-  }
+export function newGiftToken(): string {
+  return randomBytes(9).toString("base64url");
 }

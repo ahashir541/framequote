@@ -4,12 +4,15 @@ services:
     name: framequote-api
     runtime: docker
     dockerfilePath: ./Dockerfile.api
-    plan: starter
+    plan: free # no disk needed: orders are saved in Supabase
     healthCheckPath: /api/v1/health
-    disk: { name: orders, mountPath: /data, sizeGB: 1 }
     envVars:
       - key: QUOTE_TOKEN_SECRET
         generateValue: true
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
       - key: ADMIN_KEY
         sync: false
       - key: WEB_ORIGIN

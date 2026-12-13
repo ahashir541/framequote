@@ -19,7 +19,7 @@ export const STAGE_LABELS: Record<OrderStage, string> = {
  * - on_hold from any open stage, and back from on_hold to the stage it paused
  * - cancelled from any stage before shipped
  */
-export function canMove(from: OrderStage, to: OrderStage, pausedAt?: OrderStage): boolean {
+export function canMove(from: OrderStage, to: OrderStage, pausedAt?: OrderStage | null): boolean {
   if (from === "delivered" || from === "cancelled") return false;
   if (from === "on_hold") return to === pausedAt || to === "cancelled";
   if (to === "on_hold") return true;
