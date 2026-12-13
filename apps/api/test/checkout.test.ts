@@ -128,8 +128,8 @@ describe("orders saved in the database", () => {
   });
 
   it("saves a very large order", async () => {
-    const big = { ...golden, widthMm: 2900, heightMm: 2900, qty: 1000 };
-    const res = await place({ ...orderBody, items: [big, big] });
+    const big = { ...golden, widthMm: 1524, heightMm: 1524, qty: 1000 };
+    const res = await place({ ...orderBody, items: [big, big, big, big] });
     expect(res.status).toBe(201);
     expect(res.body.totalPaisa).toBeGreaterThan(2_147_483_647); // more than a normal integer column can hold
   });
