@@ -38,11 +38,11 @@ function sizes(rupeesPerInch: number, largestSizeId: string): SizeRow[] {
   });
 }
 
+// Must match the retail rows of price_tiers in supabase/seed.sql (a test checks this).
 const RETAIL_BREAKS: QuantityBreak[] = [
   { minQty: 1, discountPercent: 0 },
   { minQty: 5, discountPercent: 5 },
-  { minQty: 10, discountPercent: 10 },
-  { minQty: 25, discountPercent: 15 },
+  { minQty: 10, discountPercent: 8 },
 ];
 
 export const productRows: ProductRow[] = [
