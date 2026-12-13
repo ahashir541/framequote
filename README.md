@@ -4,7 +4,9 @@ Custom Frame Price Calculator & Order Tracker — Semester Project for **Web Tec
 
 FrameQuote helps wholesale buyers and shop customers get an instant price for a custom frame and place an order: enter the artwork size, choose a border and glass type, see a calculated estimate, submit the request, and track its status until delivery.
 
-**Live site:** not online yet. The steps are in [DEPLOY.md](DEPLOY.md).
+**Live site:** https://framequote-web.vercel.app (the website and API run on Vercel, the database on Supabase). The steps are in [DEPLOY.md](DEPLOY.md).
+
+The prices are sample prices for this project.
 
 ## Screenshots
 
