@@ -1,20 +1,22 @@
-import Link from "next/link";
+import { ShopLink, useShop } from "@/components/shop/ShopContext";
 import { buttonClasses } from "@/components/ui/Button";
 import { formatPKR } from "@/lib/format";
 
-/** The shop's WhatsApp number, for example 923001234567. Without it the button is not shown. */
-const SHOP_WHATSAPP = process.env.NEXT_PUBLIC_SHOP_WHATSAPP;
+/** The main shop's WhatsApp number, for example 923001234567. Without it the button is not shown. */
+const MAIN_WHATSAPP = process.env.NEXT_PUBLIC_SHOP_WHATSAPP;
 
 /** Opens a chat with the shop, with the order already typed. The order itself is already saved. */
-function shopChatLink(order: PlacedOrder) {
-  const text = `Assalam-o-Alaikum! I placed order ${order.code} on FrameQuote. Total: ${formatPKR(order.totalPaisa)}. Please confirm it.`;
-  return `https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(text)}`;
+function shopChatLink(order: PlacedOrder, whatsapp: string) {
+  const text = `Assalam-o-Alaikum! I placed order ${order.code} on your website. Total: ${formatPKR(order.totalPaisa)}. Please confirm it.`;
+  return `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`;
 }
 
 export type PlacedOrder = { code: string; totalPaisa: number; giftToken?: string; qr?: string };
 
 /** Shown after checkout: the order number, the gift QR code if there is one, and a link to track it. */
 export function OrderPlaced({ order }: { order: PlacedOrder }) {
+  const shop = useShop();
+  const whatsapp = shop ? shop.whatsapp : MAIN_WHATSAPP;
   return (
     <div className="mx-auto max-w-xl px-gutter py-12 text-center" role="status">
       <h1 className="font-display text-3xl font-semibold">Thank you! 🎉</h1>
@@ -27,13 +29,13 @@ export function OrderPlaced({ order }: { order: PlacedOrder }) {
           <p className="mt-1 text-sm text-muted">We print this on the back of the frame. When they scan it, your message appears.</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={order.qr} alt="Gift QR code" className="mx-auto mt-4" width={240} height={240} />
-          <Link href={`/gift/${order.giftToken}`} className="mt-2 inline-block text-sm underline">Preview the surprise</Link>
+          <ShopLink href={`/gift/${order.giftToken}`} className="mt-2 inline-block text-sm underline">Preview the surprise</ShopLink>
         </div>
       )}
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Link href={`/track?code=${order.code}`} className={buttonClasses("primary", "lg")}>Track this order</Link>
-        {SHOP_WHATSAPP && (
-          <a href={shopChatLink(order)} target="_blank" rel="noreferrer" className={buttonClasses("secondary", "lg")}>
+        <ShopLink href={`/track?code=${order.code}`} className={buttonClasses("primary", "lg")}>Track this order</ShopLink>
+        {whatsapp && (
+          <a href={shopChatLink(order, whatsapp)} target="_blank" rel="noreferrer" className={buttonClasses("secondary", "lg")}>
             Confirm on WhatsApp
           </a>
         )}

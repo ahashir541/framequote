@@ -1,5 +1,7 @@
 "use client";
 
+import { currentShop, shopApi } from "./shop";
+
 // Calls our Express API straight from the browser (for live prices, checkout, tracking and admin).
 export const PUBLIC_API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -13,8 +15,9 @@ export class ApiFetchError extends Error {
   }
 }
 
+/** Calls the API for the shop that is open in the browser. */
 export async function apiFetch<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
-  const res = await fetch(`${PUBLIC_API}/api/v1${path}`, {
+  const res = await fetch(`${PUBLIC_API}/api/v1${shopApi(currentShop(), path)}`, {
     ...init,
     headers: { ...(init?.json !== undefined && { "content-type": "application/json" }), ...init?.headers },
     body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,

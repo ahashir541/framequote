@@ -2,6 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import type { FrameLook } from "@/components/studio/FramedArt";
+import { useShop } from "@/components/shop/ShopContext";
 import type { Breakdown, QuoteRequest } from "./client-api";
 
 export type CartItem = {
@@ -13,23 +14,25 @@ export type CartItem = {
 };
 
 // "v2" because items are saved in a new shape. Carts saved in the old shape are ignored.
-const KEY = "framequote-cart-v2";
+// Each shop has its own cart, because its frames and prices are its own.
+const keyFor = (shop?: string) => (shop ? `framequote-cart-v2-${shop}` : "framequote-cart-v2");
 const listeners = new Set<() => void>();
-let cached: CartItem[] | null = null;
+const cached = new Map<string, CartItem[]>();
 
-function read(): CartItem[] {
-  if (cached) return cached;
-  try {
-    cached = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-  } catch {
-    cached = [];
+function read(key: string): CartItem[] {
+  if (!cached.has(key)) {
+    try {
+      cached.set(key, JSON.parse(localStorage.getItem(key) ?? "[]"));
+    } catch {
+      cached.set(key, []);
+    }
   }
-  return cached!;
+  return cached.get(key)!;
 }
 
-function write(items: CartItem[]) {
-  cached = items;
-  localStorage.setItem(KEY, JSON.stringify(items));
+function write(key: string, items: CartItem[]) {
+  cached.set(key, items);
+  localStorage.setItem(key, JSON.stringify(items));
   listeners.forEach((l) => l());
 }
 
@@ -37,22 +40,23 @@ const EMPTY: CartItem[] = [];
 
 /** The cart lives in localStorage, so it survives a page refresh. */
 export function useCart() {
+  const key = keyFor(useShop()?.slug);
   const items = useSyncExternalStore(
     (l) => {
       listeners.add(l);
       return () => listeners.delete(l);
     },
-    read,
+    () => read(key),
     () => EMPTY,
   );
-  const add = useCallback((item: Omit<CartItem, "id">) => write([...read(), { ...item, id: crypto.randomUUID() }]), []);
-  const remove = useCallback((id: string) => write(read().filter((i) => i.id !== id)), []);
+  const add = useCallback((item: Omit<CartItem, "id">) => write(key, [...read(key), { ...item, id: crypto.randomUUID() }]), [key]);
+  const remove = useCallback((id: string) => write(key, read(key).filter((i) => i.id !== id)), [key]);
   /** Puts new prices from the server in the cart, in the same order as the items. */
   const updatePrices = useCallback(
-    (breakdowns: Breakdown[]) => write(read().map((item, index) => ({ ...item, breakdown: breakdowns[index] ?? item.breakdown }))),
-    [],
+    (breakdowns: Breakdown[]) => write(key, read(key).map((item, index) => ({ ...item, breakdown: breakdowns[index] ?? item.breakdown }))),
+    [key],
   );
-  const clear = useCallback(() => write([]), []);
+  const clear = useCallback(() => write(key, []), [key]);
   const totalPaisa = items.reduce((sum, item) => sum + item.breakdown.totalPaisa, 0);
   return { items, totalPaisa, add, remove, updatePrices, clear };
 }

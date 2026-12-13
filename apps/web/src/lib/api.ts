@@ -1,5 +1,6 @@
 import type { FrameProduct, ProductListResponse } from "@framequote/types";
 import { cache } from "react";
+import { shopApi, type Shop } from "./shop";
 import { toQueryString, type CatalogFilters } from "./catalog-filters";
 
 /*
@@ -28,21 +29,29 @@ async function getJson<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+/** The same, but null when the thing does not exist. */
+async function getOrNull<T>(path: string): Promise<T | null> {
+  try {
+    return await getJson<T>(path);
+  } catch (error) {
+    // 404 = not found; 400 = the address has characters a real one never has. Both mean "no such thing".
+    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return null;
+    throw error;
+  }
+}
+
 /** One page of frames, filtered and sorted by the API. */
-export function getProducts(filters: CatalogFilters): Promise<ProductListResponse> {
-  return getJson<ProductListResponse>(`/catalog/products${toQueryString(filters)}`);
+export function getProducts(filters: CatalogFilters, shop?: string): Promise<ProductListResponse> {
+  return getJson<ProductListResponse>(shopApi(shop, `/catalog/products${toQueryString(filters)}`));
 }
 
 /**
  * One frame, or null if there is no such frame (the page then shows 404).
  * React's cache() means the page and its <title> share one API call per request.
  */
-export const getProduct = cache(async (slug: string): Promise<FrameProduct | null> => {
-  try {
-    return await getJson<FrameProduct>(`/catalog/products/${encodeURIComponent(slug)}`);
-  } catch (error) {
-    // 404 = not found; 400 = the slug has characters a real slug never has. Both mean "no such frame".
-    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return null;
-    throw error;
-  }
+export const getProduct = cache(async (slug: string, shop?: string): Promise<FrameProduct | null> => {
+  return getOrNull<FrameProduct>(shopApi(shop, `/catalog/products/${encodeURIComponent(slug)}`));
 });
+
+/** A shop's name and city, or null if there is no such shop. */
+export const getShop = cache(async (slug: string): Promise<Shop | null> => getOrNull<Shop>(`/shops/${encodeURIComponent(slug)}`));

@@ -133,3 +133,14 @@ The code is in `packages/pricing`. The API always calculates the price itself, s
 - Each feature is built on its own branch (`feature/<name>`) and merged through a pull request reviewed by the partner.
 - Small commits with clear messages.
 - Secrets live in environment variables (`.env`), never in the repository.
+
+## Many shops
+
+Anyone can open a shop at `/start`. Each shop has its own pages at `/s/<shop>`, its own admin login at `/s/<shop>/admin`, and its own frames, prices and orders.
+
+- **Website:** the pages under `src/app/s/[shop]` are the same pages as the main shop. `ShopLink` and `apiFetch` keep links and API calls inside the shop.
+- **API:** `/api/v1/shops/<shop>/...` answers for one shop. Every shop gets its own router and its own stores (`src/shops/shop-router.ts`), so one shop cannot reach another's data.
+- **Database:** every material, price rule and order has a `shop_id`. The first shop is `framequote`. Owners' passwords are saved only as a hash.
+- **Main admin:** the "Shops" tab at `/admin` lists all shops and can pause one.
+
+`node scripts/sample-shops.mjs <API address> <file for the logins>` opens 3 sample shops with their own data.

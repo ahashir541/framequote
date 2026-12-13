@@ -1,7 +1,7 @@
 "use client";
 
+import { ShopLink } from "@/components/shop/ShopContext";
 import type { StudioMaterialsResponse } from "@framequote/types";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -315,7 +315,7 @@ export function Studio() {
           {tooBlurry && <p className="mt-2 text-center text-sm text-danger">Choose a smaller size or a bigger picture first.</p>}
           {added && (
             <p className="mt-2 text-center text-sm text-success">
-              Added. <Link href="/cart" className="underline">Go to cart</Link>
+              Added. <ShopLink href="/cart" className="underline">Go to cart</ShopLink>
             </p>
           )}
         </div>

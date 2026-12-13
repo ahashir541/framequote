@@ -19,18 +19,18 @@ export interface PricingData {
 /** Loads one quote's materials and the current rules. Returns null if a material is missing. */
 export type LoadPricingData = (ids: MaterialIds) => Promise<PricingData | null>;
 
-export const loadFromSupabase: LoadPricingData = async (ids) => {
+export const loadFromSupabase = (shop: string): LoadPricingData => async (ids) => {
   const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   const one = (table: string, cols: string, sku?: string) =>
-    sku ? db.from(table).select(cols).eq("sku", sku).eq("is_active", true).maybeSingle() : Promise.resolve({ data: null, error: null });
+    sku ? db.from(table).select(cols).eq("shop_id", shop).eq("sku", sku).eq("is_active", true).maybeSingle() : Promise.resolve({ data: null, error: null });
 
   const [m, mat, gl, hw, rule, tiers] = await Promise.all([
     one("frame_mouldings", "face_width_mm, price_per_ft_paisa", ids.mouldingSku),
     one("matboards", "price_per_sqft_paisa", ids.matSku),
     one("glazing", "price_per_sqft_paisa", ids.glazingSku),
     one("hardware", "fee_paisa", ids.hardwareSku),
-    db.from("price_rules").select("*").order("version", { ascending: false }).limit(1).single(),
-    db.from("price_tiers").select("kind, tier, min_qty, discount_pct"),
+    db.from("price_rules").select("*").eq("shop_id", shop).order("version", { ascending: false }).limit(1).single(),
+    db.from("price_tiers").select("kind, tier, min_qty, discount_pct").eq("shop_id", shop),
   ]);
   for (const r of [m, mat, gl, hw, rule, tiers]) if (r.error) throw r.error;
 
