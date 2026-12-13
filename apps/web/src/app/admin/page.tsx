@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { PricesTab } from "@/components/admin/PricesTab";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, FLOW, STAGE_LABELS, type OrderStage } from "@/lib/client-api";
@@ -33,6 +34,7 @@ export default function AdminPage() {
   const [key, setKey] = useState<string>();
   const [orders, setOrders] = useState<AdminOrder[]>();
   const [error, setError] = useState<string>();
+  const [tab, setTab] = useState<"orders" | "prices">("orders");
   const [notify, setNotify] = useState<AdminOrder>();
 
   const load = useCallback(async (k: string) => {
@@ -80,9 +82,14 @@ export default function AdminPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex items-center justify-between">
-        <h1 className="font-display text-3xl">Orders</h1>
-        <Button variant="ghost" onClick={() => load(key)}>Refresh</Button>
+        <h1 className="font-display text-3xl">Admin panel</h1>
+        {tab === "orders" && <Button variant="ghost" onClick={() => load(key)}>Refresh</Button>}
       </div>
+      <div className="mt-4 flex gap-2">
+        <Button size="sm" variant={tab === "orders" ? "primary" : "secondary"} aria-pressed={tab === "orders"} onClick={() => setTab("orders")}>Orders</Button>
+        <Button size="sm" variant={tab === "prices" ? "primary" : "secondary"} aria-pressed={tab === "prices"} onClick={() => setTab("prices")}>Prices</Button>
+      </div>
+      {tab === "prices" ? <PricesTab adminKey={key} /> : <>
       {orders && (
         <div className="mt-6 grid gap-4 sm:grid-cols-4">
           {[
@@ -135,6 +142,7 @@ export default function AdminPage() {
           </tbody>
         </table>
       </div>
+      </>}
     </div>
   );
 }
