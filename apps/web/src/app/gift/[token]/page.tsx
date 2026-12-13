@@ -16,15 +16,15 @@ export default function GiftPage({ params }: { params: Promise<{ token: string }
     apiFetch<Gift>(`/gifts/${encodeURIComponent(token)}`).then(setGift).catch(() => setError(true));
   }, [token]);
 
-  if (error) return <main className="p-12 text-center">This gift link is not valid.</main>;
-  if (!gift) return <main className="p-12 text-center text-muted">Loading…</main>;
+  if (error) return <div className="p-12 text-center">This gift link is not valid.</div>;
+  if (!gift) return <div className="p-12 text-center text-muted">Loading…</div>;
 
   return (
-    <main className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-4 py-12 text-center">
+    <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-4 py-12 text-center">
       {!open ? (
         <button onClick={() => setOpen(true)} className="group flex flex-col items-center gap-4" aria-label="Open your gift">
           <span className="text-8xl transition-transform group-hover:scale-110 motion-safe:animate-bounce">🎁</span>
-          <span className="font-heading text-2xl">{gift.to}, you have a surprise from {gift.from}</span>
+          <span className="font-display text-2xl">{gift.to}, you have a surprise from {gift.from}</span>
           <span className="text-muted underline">Tap to open</span>
         </button>
       ) : (
@@ -33,10 +33,10 @@ export default function GiftPage({ params }: { params: Promise<{ token: string }
             // eslint-disable-next-line @next/next/no-img-element
             <img src={gift.photo} alt={`Photo from ${gift.from}`} className="max-h-80 rounded-card border-8 border-white shadow-xl" />
           )}
-          <p className="font-heading text-2xl leading-relaxed">“{gift.message}”</p>
+          <p className="font-display text-2xl leading-relaxed">“{gift.message}”</p>
           <p className="text-muted">With love, {gift.from} 💛</p>
         </div>
       )}
-    </main>
+    </div>
   );
 }
