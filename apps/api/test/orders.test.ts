@@ -4,7 +4,8 @@ import { createApp } from "../src/app.js";
 import { canMove } from "../src/orders/stages.js";
 
 const app = createApp();
-const admin = { "x-admin-key": "frame-admin" };
+process.env.ADMIN_KEY = "test-admin";
+const admin = { "x-admin-key": "test-admin" };
 const item = { label: "Golden frame", mouldingSku: "golden-crystal", widthMm: 300, heightMm: 400, qty: 1 };
 const order = {
   customer: { name: "Ayesha Khan", phone: "0300-1234567", address: "House 12, Street 4, Gulberg", city: "Lahore" },
@@ -85,5 +86,12 @@ describe("canMove", () => {
   it("resumes from on_hold only to the paused stage", () => {
     expect(canMove("on_hold", "assembly", "assembly")).toBe(true);
     expect(canMove("on_hold", "shipped", "assembly")).toBe(false);
+  });
+
+  it("refuses admin when ADMIN_KEY is not set", async () => {
+    const saved = process.env.ADMIN_KEY;
+    delete process.env.ADMIN_KEY;
+    expect((await request(app).get("/api/v1/admin/orders").set(admin)).status).toBe(503);
+    process.env.ADMIN_KEY = saved;
   });
 });
