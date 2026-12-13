@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { FrameProduct } from "@framequote/types";
 import { cn } from "@/lib/cn";
-import { ARTWORKS, ART_FALLBACK, artUrl } from "@/lib/artworks";
+import { ARTWORKS, artBackground, artUrl } from "@/lib/artworks";
 
 /*
   Draws a framed picture with plain CSS around a real public-domain painting.
@@ -44,7 +44,7 @@ export function FramePreview({ frame, artwork = 0, mat = true, className }: Fram
         <div className={cn("h-full w-full", mat && "p-[9cqw] shadow-[inset_0_2px_4px_rgb(0_0_0/0.25)]")}>
           <div
             className="h-full w-full shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)]"
-            style={{ background: `center / cover no-repeat url(${artUrl(ARTWORKS[artwork % ARTWORKS.length].id, 600)}), ${ART_FALLBACK}` }}
+            style={{ background: artBackground(artUrl(ARTWORKS[artwork % ARTWORKS.length].id)) }}
           />
         </div>
       </div>

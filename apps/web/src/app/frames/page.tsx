@@ -7,7 +7,7 @@ import { getProducts } from "@/lib/api";
 import { parseFilters, toQueryString } from "@/lib/catalog-filters";
 
 export const metadata: Metadata = {
-  title: "Frames · FrameQuote",
+  title: "Frames",
   description: "Browse wooden, gold, black and modern photo frames in standard sizes, with prices in PKR.",
 };
 
