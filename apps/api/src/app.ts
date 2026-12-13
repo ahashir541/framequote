@@ -29,6 +29,16 @@ export function createApp({ catalogSource = seedCatalogSource }: AppOptions = {}
 
   // Any error thrown in a route ends here: log it, and never send details to the browser.
   const onError: ErrorRequestHandler = (error, _req, res, _next) => {
+    // express.json() sets these types when the request itself is wrong, so it is not a server error.
+    if (error.type === "entity.parse.failed") {
+      res.status(400).json({ error: "Request body is not valid JSON" });
+      return;
+    }
+    if (error.type === "entity.too.large") {
+      res.status(413).json({ error: "Request body is too large" });
+      return;
+    }
+
     console.error(error);
     res.status(500).json({ error: "Something went wrong" });
   };
