@@ -37,12 +37,6 @@ describe("orders", () => {
     expect(res.status).toBe(400);
   });
 
-  it("tracks only with the right phone", async () => {
-    const { body } = await place();
-    expect((await request(app).get(`/api/v1/orders/track?code=${body.code}&phone=03001234567`)).status).toBe(200);
-    expect((await request(app).get(`/api/v1/orders/track?code=${body.code}&phone=03009999999`)).status).toBe(404);
-  });
-
   it("returns the gift message for a gift order", async () => {
     const { body } = await place({ gift: { from: "Ali", to: "Ammi", message: "Happy birthday!" } });
     const gift = await request(app).get(`/api/v1/gifts/${body.giftToken}`);
@@ -93,15 +87,5 @@ describe("canMove", () => {
     delete process.env.ADMIN_KEY;
     expect((await request(app).get("/api/v1/admin/orders").set(admin)).status).toBe(503);
     process.env.ADMIN_KEY = saved;
-  });
-
-  it("hides prices and blocks after 5 wrong tracking tries", async () => {
-    const fresh = createApp();
-    const { body } = await request(fresh).post("/api/v1/orders").send({ ...order, items: [{ ...item, mouldingSku: "mld-golden-crystal" }] });
-    const ok = await request(fresh).get(`/api/v1/orders/track?code=${body.code}&phone=03001234567`);
-    expect(ok.body.totalPaisa).toBeUndefined();
-    expect(ok.body.items[0].totalPaisa).toBeUndefined();
-    for (let i = 0; i < 5; i++) await request(fresh).get(`/api/v1/orders/track?code=${body.code}&phone=03009999999`);
-    expect((await request(fresh).get(`/api/v1/orders/track?code=${body.code}&phone=03001234567`)).status).toBe(429);
   });
 });

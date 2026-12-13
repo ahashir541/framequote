@@ -6,15 +6,16 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useCart } from "@/lib/cart";
-import { ARTWORKS, ART_FALLBACK, DEFAULT_ARTWORK, artUrl } from "@/lib/artworks";
+import { ARTWORKS, DEFAULT_ARTWORK, artBackground, artUrl } from "@/lib/artworks";
 import { apiFetch, type Breakdown, type QuoteRequest } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
 import { formatPKR } from "@/lib/format";
+import { checkPicture, fromUnit, isValidSize, MAX_IN, MIN_IN, sizeLabel, toUnit, type Unit } from "@/lib/print-size";
 import { FramedArt, type FrameLook } from "./FramedArt";
+import { PictureUpload, type UploadedPicture } from "./PictureUpload";
 import { WallPreview } from "./WallPreview";
 
 const IN = 25.4;
-const MAX_IN = 60;
 
 export function Studio() {
   const params = useSearchParams();
@@ -23,6 +24,8 @@ export function Studio() {
   const [error, setError] = useState<string>();
   const [view, setView] = useState<"studio" | "wall">("studio");
   const [art, setArt] = useState<string>();
+  const [upload, setUpload] = useState<UploadedPicture>();
+  const [unit, setUnit] = useState<Unit>("in");
   const [added, setAdded] = useState(false);
 
   const size = /^(\d{1,2})x(\d{1,2})$/.exec(params.get("size") ?? "");
@@ -31,6 +34,7 @@ export function Studio() {
   const [moulding, setMoulding] = useState("");
   const [mat, setMat] = useState(params.get("mat") ?? "");
   const [borderIn, setBorderIn] = useState(2);
+  const [matLayers, setMatLayers] = useState<1 | 2>(1);
   const [glazing, setGlazing] = useState(params.get("glazing") ?? "");
   const [hardware, setHardware] = useState("");
   const [qty, setQty] = useState(1);
@@ -64,19 +68,19 @@ export function Studio() {
             widthMm: Math.round(widthIn * IN),
             heightMm: Math.round(heightIn * IN),
             matBorderMm: mat ? Math.round(borderIn * IN) : 0,
-            matLayers: mat ? 1 : 0,
+            matLayers: mat ? matLayers : 0,
             qty,
           }
         : undefined,
-    [moulding, mat, glazing, hardware, widthIn, heightIn, borderIn, qty],
+    [moulding, mat, matLayers, glazing, hardware, widthIn, heightIn, borderIn, qty],
   );
 
   // Ask the server for the price 300 ms after the last change. The server is the only one who prices.
   useEffect(() => {
     if (!request) return;
-    if (!(widthIn > 0 && heightIn > 0 && widthIn <= MAX_IN && heightIn <= MAX_IN)) {
+    if (!isValidSize(widthIn) || !isValidSize(heightIn)) {
       setQuote(undefined);
-      setQuoteError(`Width and height must be between 1 and ${MAX_IN} in.`);
+      setQuoteError(`Width and height must be between ${toUnit(MIN_IN, unit)} and ${toUnit(MAX_IN, unit)} ${unit}.`);
       return;
     }
     // A reply for an older request must never replace the newer price.
@@ -92,14 +96,14 @@ export function Studio() {
         .catch((e: Error) => {
           if (stale) return;
           setQuote(undefined);
-          setQuoteError(e.message === "Invalid request" ? `Please check the size (up to ${MAX_IN} in).` : e.message);
+          setQuoteError(e.message === "Invalid request" ? "Please check the size and quantity." : e.message);
         });
     }, 300);
     return () => {
       stale = true;
       clearTimeout(t);
     };
-  }, [request, widthIn, heightIn]);
+  }, [request, widthIn, heightIn, unit]);
 
   if (error) return <p className="mt-6 text-danger">{error}</p>;
   if (!materials) return <p className="mt-6 text-muted">Loading materials…</p>;
@@ -111,10 +115,13 @@ export function Studio() {
     faceWidthMm: m.faceWidthMm,
     matHex: matRow?.hex,
     matBorderMm: borderIn * IN,
+    matLayers,
     widthMm: Math.max(widthIn, 1) * IN,
     heightMm: Math.max(heightIn, 1) * IN,
     art: art ?? DEFAULT_ARTWORK,
   };
+  const picture = upload && art === upload.url ? upload : undefined;
+  const tooBlurry = picture !== undefined && checkPicture(picture, widthIn, heightIn).level === "blocked";
 
   const chip = (active: boolean) =>
     cn("rounded-full border px-4 py-2 text-sm text-left", active ? "border-primary bg-primary/10 font-medium" : "border-border bg-surface");
@@ -147,22 +154,39 @@ export function Studio() {
                 aria-label={`${a.title} by ${a.artist}`}
                 onClick={() => setArt(artUrl(a.id))}
                 className={`size-16 shrink-0 rounded-full bg-cover bg-center ring-offset-2 transition hover:scale-110 ${(art ?? DEFAULT_ARTWORK) === artUrl(a.id) ? "ring-2 ring-primary" : ""}`}
-                style={{ background: `center / cover url(${artUrl(a.id, 200)}), ${ART_FALLBACK}` }}
+                style={{ background: artBackground(artUrl(a.id)) }}
               />
             ))}
           </div>
         </div>
-        <label className="text-sm">
-          <span className="font-medium">Or upload your own picture: </span>
-          <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && setArt(URL.createObjectURL(e.target.files[0]))} />
-        </label>
+        <PictureUpload
+          picture={picture}
+          widthIn={widthIn}
+          heightIn={heightIn}
+          unit={unit}
+          onPicture={(p) => {
+            setUpload(p);
+            setArt(p.url);
+          }}
+          onUseSize={(w, h) => {
+            setWidthIn(w);
+            setHeightIn(h);
+          }}
+        />
       </section>
 
       <section aria-label="Options" className="flex min-w-0 flex-col gap-5">
         <fieldset className="grid grid-cols-2 gap-3">
-          <legend className="mb-2 font-medium">Artwork size (inches)</legend>
-          <NumberField label="Width" value={widthIn} onChange={setWidthIn} />
-          <NumberField label="Height" value={heightIn} onChange={setHeightIn} />
+          <legend className="mb-2 font-medium">Artwork size</legend>
+          <div className="col-span-2 flex gap-2">
+            {(["in", "cm"] as const).map((u) => (
+              <button key={u} type="button" aria-pressed={unit === u} className={chip(unit === u)} onClick={() => setUnit(u)}>
+                {u === "in" ? "Inches" : "Centimetres"}
+              </button>
+            ))}
+          </div>
+          <NumberField label={`Width (${unit})`} value={toUnit(widthIn, unit)} onChange={(v) => setWidthIn(fromUnit(v, unit))} />
+          <NumberField label={`Height (${unit})`} value={toUnit(heightIn, unit)} onChange={(v) => setHeightIn(fromUnit(v, unit))} />
         </fieldset>
 
         <fieldset>
@@ -189,10 +213,19 @@ export function Studio() {
             ))}
           </div>
           {mat && (
-            <label className="mt-3 flex items-center gap-3 text-sm">
-              Border width: {borderIn} in
-              <input type="range" min={1} max={4} step={0.5} value={borderIn} onChange={(e) => setBorderIn(Number(e.target.value))} />
-            </label>
+            <>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {([1, 2] as const).map((n) => (
+                  <button key={n} type="button" aria-pressed={matLayers === n} className={chip(matLayers === n)} onClick={() => setMatLayers(n)}>
+                    {n === 1 ? "Single mat" : "Double mat"}
+                  </button>
+                ))}
+              </div>
+              <label className="mt-3 flex items-center gap-3 text-sm">
+                Border width: {toUnit(borderIn, unit)} {unit}
+                <input type="range" min={1} max={4} step={0.5} value={borderIn} onChange={(e) => setBorderIn(Number(e.target.value))} />
+              </label>
+            </>
           )}
         </fieldset>
 
@@ -246,14 +279,17 @@ export function Studio() {
           <Button
             className="mt-4 w-full"
             size="lg"
-            disabled={!quote || !request}
+            disabled={!quote || !request || tooBlurry}
             onClick={() => {
-              add({ ...request!, label: `${m.name}, ${widthIn} × ${heightIn} in`, unitPricePaisa: quote!.unitPricePaisa, swatch: m.swatch.base });
+              // An uploaded picture only exists in this tab, so the cart shows the default art instead.
+              const cartArt = look.art?.startsWith("blob:") ? undefined : look.art;
+              add({ label: `${m.name}, ${sizeLabel(widthIn, heightIn, unit)}`, request: request!, breakdown: quote!, look: { ...look, art: cartArt } });
               setAdded(true);
             }}
           >
             Add to cart
           </Button>
+          {tooBlurry && <p className="mt-2 text-center text-sm text-danger">Choose a smaller size or a bigger picture first.</p>}
           {added && (
             <p className="mt-2 text-center text-sm text-success">
               Added. <Link href="/cart" className="underline">Go to cart</Link>
