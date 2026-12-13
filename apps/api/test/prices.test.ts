@@ -14,10 +14,50 @@ beforeEach(() => {
 });
 
 const setPrice = (path: string, pricePaisa: unknown) => request(app).patch(`/api/v1/admin/prices/${path}`).set(admin).send({ pricePaisa });
-const quote = () =>
+const quote = (qty = 1) =>
   request(app)
     .post("/api/v1/pricing/quote")
-    .send({ mouldingSku: "mld-walnut-classic", matSku: "mat-ivory", widthMm: 406, heightMm: 508, matBorderMm: 51, matLayers: 1, qty: 1 });
+    .send({ mouldingSku: "mld-walnut-classic", matSku: "mat-ivory", widthMm: 406, heightMm: 508, matBorderMm: 51, matLayers: 1, qty });
+
+describe("admin charges", () => {
+  const read = async () => (await request(app).get("/api/v1/admin/charges").set(admin)).body;
+  const save = (charges: object) => request(app).put("/api/v1/admin/charges").set(admin).send(charges);
+
+  it("needs the admin key", async () => {
+    expect((await request(app).get("/api/v1/admin/charges")).status).toBe(401);
+    expect((await request(app).put("/api/v1/admin/charges").send({})).status).toBe(401);
+  });
+
+  it("uses new labour charges and discounts in quotes and on the frame page", async () => {
+    const charges = await read();
+    for (const band of charges.labour) band.paisa = 200000;
+    charges.discounts[0].discountPct = 7;
+    expect((await save(charges)).status).toBe(200);
+
+    expect((await quote()).body.breakdown.labourPaisa).toBe(200000);
+    expect((await quote(5)).body.breakdown.discountPct).toBe(7);
+    const product = (await request(app).get("/api/v1/catalog/products/walnut-classic")).body;
+    expect(product.quantityBreaks[1]).toEqual({ minQty: 5, discountPercent: 7 });
+  });
+
+  it("never sells below the lowest price", async () => {
+    await save({ ...(await read()), minPricePaisa: 5_000_000 });
+    expect((await quote()).body.breakdown.unitPricePaisa).toBe(5_000_000);
+  });
+
+  it("refuses wrong charges and keeps the old ones", async () => {
+    const charges = await read();
+    const wrong = [
+      { ...charges, minPricePaisa: 0 },
+      { ...charges, labour: [] },
+      { ...charges, labour: charges.labour.map((b: object) => ({ ...b, paisa: -100 })) },
+      { ...charges, discounts: charges.discounts.map((d: object) => ({ ...d, discountPct: 90 })) },
+      { ...charges, discounts: charges.discounts.map((d: object, i: number) => ({ ...d, discountPct: 9 - i })) },
+    ];
+    for (const body of wrong) expect((await save(body)).status).toBe(400);
+    expect(await read()).toEqual(charges);
+  });
+});
 
 describe("admin prices", () => {
   it("needs the admin key to read or change prices", async () => {
