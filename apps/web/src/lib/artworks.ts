@@ -16,10 +16,20 @@ export const ARTWORKS: Artwork[] = [
 ];
 
 // Images live in public/art/<id>.jpg (fetch them with scripts/fetch-art.ps1).
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export const artUrl = (id: string, _width?: number) => `/art/${id}.jpg`;
+export const artUrl = (id: string) => `/art/${id}.jpg`;
 
-// Shown under the painting, so a missing file never leaves an empty frame.
-export const ART_FALLBACK = "linear-gradient(#e9a46a, #c46a4a 55%, #7a3b33 56%, #4e2a2a)";
+const ART_FALLBACK = "linear-gradient(#e9a46a, #c46a4a 55%, #7a3b33 56%, #4e2a2a)";
 
 export const DEFAULT_ARTWORK = artUrl(ARTWORKS[0].id);
+
+/**
+ * CSS background for a picture in a frame. Under each painting is one of our own
+ * dummy drawings (public/art/dummy/1.svg to 8.svg), so a frame is never empty while
+ * the painting files are missing. Once a painting is added, it covers the drawing.
+ */
+export function artBackground(art: string): string {
+  const layers = [`center / cover no-repeat url(${art})`];
+  const index = ARTWORKS.findIndex((a) => artUrl(a.id) === art);
+  if (index >= 0) layers.push(`center / cover no-repeat url(/art/dummy/${index + 1}.svg)`);
+  return [...layers, ART_FALLBACK].join(", ");
+}
