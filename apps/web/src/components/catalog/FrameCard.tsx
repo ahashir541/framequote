@@ -19,18 +19,20 @@ type FrameCardProps = {
 export function FrameCard({ frame, artwork = 0, headingLevel: Heading = "h3" }: FrameCardProps) {
   return (
     <article className="group relative flex flex-col">
-      <div className="rounded-card bg-stage p-[12%] transition-colors group-hover:bg-stage-hover">
+      <div className="relative rounded-card bg-stage p-[12%] transition-colors group-hover:bg-stage-hover">
         <FramePreview frame={frame} artwork={artwork} />
+        {frame.bestSeller && (
+          <Badge variant="gold" className="absolute top-2 left-2">
+            Best seller
+          </Badge>
+        )}
       </div>
-      <div className="mt-3 flex items-start justify-between gap-2">
-        <Heading className="font-display text-lg leading-snug font-semibold">
-          {/* The ::after makes the whole card clickable */}
-          <Link href={`/frames/${frame.slug}`} className="rounded-sm after:absolute after:inset-0 after:content-['']">
-            {frame.name}
-          </Link>
-        </Heading>
-        {frame.bestSeller && <Badge variant="gold">Best seller</Badge>}
-      </div>
+      <Heading className="mt-3 font-display text-lg leading-snug font-semibold">
+        {/* The ::after makes the whole card clickable */}
+        <Link href={`/frames/${frame.slug}`} className="rounded-sm after:absolute after:inset-0 after:content-['']">
+          {frame.name}
+        </Link>
+      </Heading>
       <p className="text-sm text-muted">
         <span className="capitalize">{frame.material}</span> · {frame.faceWidthMm} mm face
       </p>
