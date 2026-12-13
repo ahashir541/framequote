@@ -1,5 +1,5 @@
 /*
-  Real public-domain paintings (CC0) from the Art Institute of Chicago.
+  Real public-domain paintings. Where each file comes from: docs/ART_SOURCES.md.
   Customers can frame one of these, or upload their own picture.
 */
 export type Artwork = { id: string; title: string; artist: string };
@@ -15,7 +15,7 @@ export const ARTWORKS: Artwork[] = [
   { id: "1de73bb7-52d6-e099-f4e1-763e201e78fa", title: "The Water Fan", artist: "Winslow Homer" },
 ];
 
-// Images live in public/art/<id>.jpg (fetch them with scripts/fetch-art.ps1).
+// Images live in public/art/<id>.jpg.
 export const artUrl = (id: string) => `/art/${id}.jpg`;
 
 const ART_FALLBACK = "linear-gradient(#e9a46a, #c46a4a 55%, #7a3b33 56%, #4e2a2a)";
