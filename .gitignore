@@ -14,3 +14,4 @@ coverage/
 *.tsbuildinfo
 .turbo/
 supabase/.temp/
+apps/api/data/

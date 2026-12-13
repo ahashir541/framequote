@@ -83,6 +83,21 @@ export default function AdminPage() {
         <h1 className="font-display text-3xl">Orders</h1>
         <Button variant="ghost" onClick={() => load(key)}>Refresh</Button>
       </div>
+      {orders && (
+        <div className="mt-6 grid gap-4 sm:grid-cols-4">
+          {[
+            ["Orders", String(orders.length)],
+            ["Revenue", formatPKR(orders.filter((o) => o.status !== "cancelled").reduce((s, o) => s + o.totalPaisa, 0))],
+            ["In progress", String(orders.filter((o) => !["delivered", "cancelled"].includes(o.status)).length)],
+            ["Delivered", String(orders.filter((o) => o.status === "delivered").length)],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-card border border-border bg-surface p-5 transition hover:-translate-y-1 hover:shadow-lg">
+              <p className="text-sm text-muted">{label}</p>
+              <p className="mt-1 font-display text-2xl">{value}</p>
+            </div>
+          ))}
+        </div>
+      )}
       {error && <p className="mt-2 text-danger">{error}</p>}
       {notify && (
         <div className="mt-4 flex items-center justify-between rounded-card border border-success bg-success/10 p-4" role="status">
