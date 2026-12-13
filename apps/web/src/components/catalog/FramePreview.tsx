@@ -1,25 +1,15 @@
 import type { CSSProperties } from "react";
 import type { FrameProduct } from "@framequote/types";
 import { cn } from "@/lib/cn";
+import { ARTWORKS, ART_FALLBACK, artUrl } from "@/lib/artworks";
 
 /*
-  Draws a framed picture with plain CSS, so we need no product photos yet.
+  Draws a framed picture with plain CSS around a real public-domain painting.
   The moulding is one thick border with a different shade on each side:
   browsers join borders at 45°, which gives real-looking mitred corners.
   Light comes from the top left, so top/left are lighter and bottom/right darker.
 */
 
-// Simple abstract "artworks" made from gradients.
-const ARTWORKS = [
-  // Desert dusk
-  "radial-gradient(circle at 70% 30%, #f6d58e 0 12%, transparent 13%), linear-gradient(#e9a46a, #c46a4a 55%, #7a3b33 56%, #4e2a2a)",
-  // Green hills
-  "radial-gradient(ellipse at 30% 110%, #5f7d4a 0 45%, transparent 46%), radial-gradient(ellipse at 85% 115%, #3f5d38 0 50%, transparent 51%), linear-gradient(#bcd6dc, #e8eee6)",
-  // Blue sea
-  "linear-gradient(#cfe0ea 0 45%, #6f9bb6 45%, #2f5d7c)",
-  // Calligraphy-like strokes on cream
-  "radial-gradient(ellipse at 50% 50%, transparent 0 28%, #1f1a17 29% 31%, transparent 32%), linear-gradient(#efe6d2, #e4d7bc)",
-];
 
 type FramePreviewProps = {
   frame: Pick<FrameProduct, "name" | "swatch" | "faceWidthMm">;
@@ -54,7 +44,7 @@ export function FramePreview({ frame, artwork = 0, mat = true, className }: Fram
         <div className={cn("h-full w-full", mat && "p-[9cqw] shadow-[inset_0_2px_4px_rgb(0_0_0/0.25)]")}>
           <div
             className="h-full w-full shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)]"
-            style={{ background: ARTWORKS[artwork % ARTWORKS.length] }}
+            style={{ background: `center / cover no-repeat url(${artUrl(ARTWORKS[artwork % ARTWORKS.length].id, 600)}), ${ART_FALLBACK}` }}
           />
         </div>
       </div>
