@@ -86,11 +86,23 @@ export function ordersRouter(load: LoadPricingData, store: OrderStore, webOrigin
   });
 
   // Tracking needs the code AND the phone, so nobody can browse other people's orders.
+  // At most 5 wrong attempts per IP every 15 minutes, so codes cannot be guessed.
+  const failures = new Map<string, number[]>();
   router.get("/orders/track", (req, res) => {
+    const ip = req.ip ?? "unknown";
+    const now = Date.now();
+    const recent = (failures.get(ip) ?? []).filter((t) => now - t < 15 * 60_000);
+    if (recent.length >= 5) return res.status(429).json({ error: "Too many tries. Please wait 15 minutes." });
+
     const q = z.object({ code: z.string().min(4).max(12), phone: Phone }).safeParse(req.query);
     const order = q.success ? store.get(q.data.code) : undefined;
-    if (!order || !q.success || order.phone !== q.data.phone) return res.status(404).json({ error: "Order not found" });
-    res.json(publicView(order));
+    if (!order || !q.success || order.phone !== q.data.phone) {
+      failures.set(ip, [...recent, now]);
+      return res.status(404).json({ error: "Order not found" });
+    }
+    // Tracking never shows prices.
+    const { totalPaisa: _total, items, ...view } = publicView(order);
+    res.json({ ...view, items: items.map(({ label, qty }) => ({ label, qty })) });
   });
 
   router.get("/gifts/:token", (req, res) => {
