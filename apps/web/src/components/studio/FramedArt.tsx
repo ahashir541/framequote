@@ -6,10 +6,14 @@ export type FrameLook = {
   faceWidthMm: number;
   matHex?: string;
   matBorderMm: number;
+  matLayers?: number; // 2 = double mat
   widthMm: number;
   heightMm: number;
   art?: string; // the customer's own picture (object URL), or a default artwork
 };
+
+/** A double mat shows a thin strip of the second board around the picture. */
+const SECOND_MAT_MM = 6;
 
 const DEFAULT_ART =
   "radial-gradient(circle at 70% 30%, #f6d58e 0 12%, transparent 13%), linear-gradient(#e9a46a, #c46a4a 55%, #7a3b33 56%, #4e2a2a)";
@@ -30,6 +34,7 @@ export function outerSize(look: FrameLook) {
 export function FramedArt({ look, style, className }: { look: FrameLook; style?: CSSProperties; className?: string }) {
   const { w, h } = outerSize(look);
   const mat = look.matHex ? look.matBorderMm : 0;
+  const strip = mat && look.matLayers === 2 ? (SECOND_MAT_MM / h) * 100 : 0;
   const pct = (mm: number, of: number) => `${(mm / of) * 100}%`;
   const { light, base, dark } = look.swatch;
 
@@ -69,7 +74,12 @@ export function FramedArt({ look, style, className }: { look: FrameLook; style?:
             left: pct(mat, w - 2 * look.faceWidthMm),
             right: pct(mat, w - 2 * look.faceWidthMm),
             background: look.art ? artBackground(look.art) : DEFAULT_ART,
-            boxShadow: mat ? "inset 0 1px 3px rgba(0,0,0,.3)" : undefined,
+            boxShadow: [
+              mat && "inset 0 1px 3px rgba(0,0,0,.3)",
+              strip && `0 0 0 ${strip}cqh #fffdf8, 0 0 2px calc(${strip}cqh + 1px) rgba(0,0,0,.45)`,
+            ]
+              .filter(Boolean)
+              .join(", "),
           }}
         />
       </div>

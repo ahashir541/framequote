@@ -62,6 +62,10 @@ describe("acceptance tests", () => {
     expect(res.body.breakdown.totalPaisa).toBe(2 * (moulding + mat + glass + labour));
 
     expect((await quote({ ...frame, widthMm: 0 })).status).toBe(400);
+    // Frames are 4 to 60 inches.
+    expect((await quote({ ...frame, widthMm: 100 })).status).toBe(400);
+    expect((await quote({ ...frame, widthMm: 102, heightMm: 1524 })).status).toBe(200);
+    expect((await quote({ ...frame, heightMm: 1525 })).status).toBe(400);
     expect((await quote({ ...frame, heightMm: -5 })).status).toBe(400);
   });
 
