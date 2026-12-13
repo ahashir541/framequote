@@ -9,6 +9,8 @@ import type { OrderStore } from "./orders/store.js";
 import { SupabaseOrderStore, supabaseCaller } from "./orders/supabase-store.js";
 import { trackingRouter } from "./orders/tracking.js";
 import { pricingRouter } from "./routes/pricing.js";
+import { pricesRouter } from "./prices/routes.js";
+import { MemoryPriceStore, SupabasePriceStore, withSavedPrices, type PriceStore } from "./prices/store.js";
 import { seedCatalogSource, type CatalogSource } from "./catalog/source.js";
 
 type AppOptions = {
@@ -18,7 +20,17 @@ type AppOptions = {
   loadPricing?: LoadPricingData;
   /** Where orders are kept. Tests pass a fresh one. */
   orders?: OrderStore;
+  /** Where the prices set by the admin are kept. */
+  prices?: PriceStore;
 };
+
+/** Saves prices in Supabase when it is set up in .env, otherwise in memory. */
+function defaultPriceStore(): PriceStore {
+  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
+  if (!SUPABASE_URL) return new MemoryPriceStore();
+  if (!SUPABASE_SERVICE_ROLE_KEY) throw new Error("SUPABASE_URL is set but SUPABASE_SERVICE_ROLE_KEY is missing");
+  return new SupabasePriceStore(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+}
 
 /** Saves orders in Supabase when it is set up in .env, otherwise in memory (or in ORDERS_FILE). */
 function defaultOrderStore(): OrderStore {
@@ -29,8 +41,10 @@ function defaultOrderStore(): OrderStore {
 }
 
 // Builds the Express app without starting it, so tests can call it directly.
-export function createApp({ catalogSource = seedCatalogSource, loadPricing = process.env.SUPABASE_URL ? loadFromSupabase : loadFromCatalog(catalogSource), orders = defaultOrderStore() }: AppOptions = {}) {
+export function createApp({ catalogSource = seedCatalogSource, prices = defaultPriceStore(), orders = defaultOrderStore(), ...options }: AppOptions = {}) {
   const app = express();
+  const catalog = withSavedPrices(catalogSource, prices);
+  const loadPricing = options.loadPricing ?? (process.env.SUPABASE_URL ? loadFromSupabase : loadFromCatalog(catalog));
 
   // Behind a host's proxy every visitor seems to have the proxy's IP address, which would break the
   // tracking limit. TRUST_PROXY is how many proxies are in front of us (0 = none, for local use).
@@ -44,11 +58,12 @@ export function createApp({ catalogSource = seedCatalogSource, loadPricing = pro
     res.json({ status: "ok" });
   });
 
-  app.use("/api/v1", createCatalogRouter(catalogSource));
+  app.use("/api/v1", createCatalogRouter(catalog));
   app.use("/api/v1/pricing", pricingRouter(loadPricing));
   app.use("/api/v1", ordersRouter(loadPricing, orders, process.env.WEB_ORIGIN ?? "http://localhost:3000"));
 
   app.use("/api/v1", trackingRouter(orders));
+  app.use("/api/v1", pricesRouter(catalog, prices));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });
