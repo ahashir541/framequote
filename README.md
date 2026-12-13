@@ -11,6 +11,39 @@ FrameQuote helps wholesale buyers and shop customers get an instant price for a 
 | Syed Hashir Ali | 2622-4CS-026 | Developer |
 | Ibadullah | 2622-4CS-028 | Partner |
 
+## Getting started
+
+Requirements: Node.js 20 or newer, npm, Git.
+
+```bash
+git clone https://github.com/ahashir541/framequote.git
+cd framequote
+npm install
+cp apps/web/.env.example apps/web/.env.local
+cp apps/api/.env.example apps/api/.env
+npm run dev
+```
+
+- Web app: http://localhost:3000
+- API health check: http://localhost:4000/api/v1/health
+
+| Command | What it does |
+|---------|--------------|
+| `npm run dev` | Starts the web app and the API together |
+| `npm test` | Runs all tests |
+| `npm run lint` | Checks code style |
+| `npm run build` | Builds every app and package |
+
+## Project structure
+
+```text
+apps/web            Next.js frontend (App Router, Tailwind, TypeScript)
+apps/api            Express API (TypeScript, Zod)
+packages/pricing    Shared pricing engine used by web and API
+packages/types      Shared TypeScript types
+docs/               Proposal and build plan
+```
+
 ## Project proposal
 
 See [docs/FrameQuote_Semester_Project_Proposal.pdf](docs/FrameQuote_Semester_Project_Proposal.pdf).
