@@ -18,7 +18,9 @@ type AppOptions = {
 };
 
 // Builds the Express app without starting it, so tests can call it directly.
-export function createApp({ catalogSource = seedCatalogSource, loadPricing = process.env.SUPABASE_URL ? loadFromSupabase : loadFromCatalog(catalogSource), orders = new OrderStore() }: AppOptions = {}) {
+// Prices come from the same catalog the studio lists, so SKUs always match.
+// Switch to loadFromSupabase once the catalog itself reads from Supabase (seed.sql uses MLD-* SKUs).
+export function createApp({ catalogSource = seedCatalogSource, loadPricing = loadFromCatalog(catalogSource), orders = new OrderStore() }: AppOptions = {}) {
   const app = express();
 
   app.use(helmet());
