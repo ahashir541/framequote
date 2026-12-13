@@ -19,7 +19,9 @@ type AppOptions = {
 };
 
 // Builds the Express app without starting it, so tests can call it directly.
-export function createApp({ catalogSource = seedCatalogSource, loadPricing = process.env.SUPABASE_URL ? loadFromSupabase : loadFromCatalog(catalogSource), orders = new OrderStore(process.env.ORDERS_FILE) }: AppOptions = {}) {
+// Prices come from the same catalog the studio lists, so SKUs always match.
+// Switch to loadFromSupabase once the catalog itself reads from Supabase (seed.sql uses MLD-* SKUs).
+export function createApp({ catalogSource = seedCatalogSource, loadPricing = loadFromCatalog(catalogSource), orders = new OrderStore(process.env.ORDERS_FILE) }: AppOptions = {}) {
   const app = express();
 
   // Behind a host's proxy every visitor seems to have the proxy's IP address, which would break the
