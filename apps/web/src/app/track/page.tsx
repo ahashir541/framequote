@@ -35,8 +35,8 @@ function Track() {
   const reached = (s: OrderStage) => order?.history.find((h) => h.to === s);
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-8">
-      <h1 className="font-heading text-3xl">Track your order</h1>
+    <div className="mx-auto max-w-xl px-4 py-8">
+      <h1 className="font-display text-3xl">Track your order</h1>
       <form onSubmit={submit} className="mt-4 flex flex-col gap-3">
         <Input name="code" label="Order number" placeholder="FQ-1001" defaultValue={params.get("code") ?? ""} required />
         <Input name="phone" label="Phone used for the order" placeholder="03XX-XXXXXXX" required />
@@ -45,7 +45,7 @@ function Track() {
       {error && <p className="mt-4 text-danger" role="alert">{error}</p>}
       {order && (
         <section className="mt-8 rounded-card border border-border bg-surface p-5" aria-live="polite">
-          <h2 className="font-heading text-xl">{order.code} · {formatPKR(order.totalPaisa)}</h2>
+          <h2 className="font-display text-xl">{order.code} · {formatPKR(order.totalPaisa)}</h2>
           <p className="text-sm text-muted">{order.items.map((i) => `${i.qty} × ${i.label}`).join(", ")}</p>
           {(order.status === "on_hold" || order.status === "cancelled") && (
             <p className="mt-3 rounded bg-danger/10 p-2 text-danger">{STAGE_LABELS[order.status]}</p>
@@ -64,7 +64,7 @@ function Track() {
           </ol>
         </section>
       )}
-    </main>
+    </div>
   );
 }
 
