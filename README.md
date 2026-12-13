@@ -43,9 +43,11 @@ cp apps/api/.env.example apps/api/.env
 
 Open `apps/api/.env` and fill in two values:
 
-- `QUOTE_TOKEN_SECRET`: a long random text. Prices do not work without it. This command makes one:
+- `QUOTE_TOKEN_SECRET`: a long random text. This command makes one:
   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
 - `ADMIN_KEY`: the password for the admin page. Change it from `change-me`.
+
+The API does not start without both of them.
 
 Then start the site:
 
@@ -93,13 +95,14 @@ See [docs/FrameQuote_Semester_Project_Proposal.pdf](docs/FrameQuote_Semester_Pro
 ## Features
 
 1. Browse frames and filter them by style, material, colour and size
-2. Design a frame: artwork size, moulding, mat, glass and hanging, with a live preview
-3. See the price and its breakdown while designing
-4. Frame match: a short quiz that suggests a frame
-5. Cart and checkout, with cash on delivery or bank transfer
-6. Send an order as a gift with a QR code
-7. Track an order with its number and phone
-8. Admin page: order list and status updates
+2. Design a frame: artwork size in inches or centimetres, moulding, single or double mat, glass and hanging, with a live preview
+3. Upload a picture and see if it is sharp enough for the chosen size
+4. See the price and its breakdown while designing
+5. Frame match: a short quiz that suggests a frame
+6. Cart and checkout, with cash on delivery or bank transfer
+7. Send an order as a gift with a QR code
+8. Track an order with its number and phone
+9. Admin page: order list and status updates
 
 An order moves through these stages: Order confirmed → Printing → Frame assembly → Quality check and packing → Shipped → Delivered.
 
