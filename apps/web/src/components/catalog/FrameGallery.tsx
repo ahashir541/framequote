@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import type { FrameProduct } from "@/lib/catalog-types";
+import type { FrameProduct } from "@framequote/types";
 import { cn } from "@/lib/cn";
 import { FramePreview } from "./FramePreview";
 

@@ -1,9 +1,16 @@
 import cors from "cors";
-import express from "express";
+import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
+import { createCatalogRouter } from "./catalog/routes.js";
+import { seedCatalogSource, type CatalogSource } from "./catalog/source.js";
+
+type AppOptions = {
+  /** Where catalog data comes from. Tests pass a fake; by default the stub seed data. */
+  catalogSource?: CatalogSource;
+};
 
 // Builds the Express app without starting it, so tests can call it directly.
-export function createApp() {
+export function createApp({ catalogSource = seedCatalogSource }: AppOptions = {}) {
   const app = express();
 
   app.use(helmet());
@@ -14,9 +21,18 @@ export function createApp() {
     res.json({ status: "ok" });
   });
 
+  app.use("/api/v1", createCatalogRouter(catalogSource));
+
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });
   });
+
+  // Any error thrown in a route ends here: log it, and never send details to the browser.
+  const onError: ErrorRequestHandler = (error, _req, res, _next) => {
+    console.error(error);
+    res.status(500).json({ error: "Something went wrong" });
+  };
+  app.use(onError);
 
   return app;
 }

@@ -1,41 +1,40 @@
-import type { FrameProduct, FrameSize, QuantityBreak } from "./catalog-types";
+import type { FrameProduct, FrameSize, QuantityBreak } from "@framequote/types";
 
 /*
-  Mock catalog used until the real API exists (task I3).
-  The data looks like what the database will hold: prices in paisa, lengths in mm.
+  STUB DATA until task H2 (#4) adds the Supabase tables and supabase/seed.sql.
+  It has the same shape the database rows will have: prices in paisa,
+  lengths in millimetres, an "active" flag, and wholesale prices that the
+  public API must never send. When H2 is merged, only source.ts changes.
 */
 
-// Standard ready-made sizes, in inches.
-const STANDARD_SIZES = [
+/** A size row as stored: the public retail price plus a private wholesale price. */
+export type SizeRow = FrameSize & { wholesalePricePaisa: number };
+
+/** A product row as stored. The API turns it into a public FrameProduct. */
+export type ProductRow = Omit<FrameProduct, "sizes" | "fromPricePaisa"> & {
+  sizes: SizeRow[];
+  pricePerFtPaisa: number; // moulding price, used by the studio and pricing
+  active: boolean; // inactive rows are hidden from the public catalog
+};
+
+export const STANDARD_SIZES = [
   { id: "8x10", widthIn: 8, heightIn: 10 },
   { id: "12x16", widthIn: 12, heightIn: 16 },
   { id: "16x20", widthIn: 16, heightIn: 20 },
   { id: "20x30", widthIn: 20, heightIn: 30 },
   { id: "24x36", widthIn: 24, heightIn: 36 },
-] as const;
-
-export const SIZE_OPTIONS = STANDARD_SIZES.map((size) => ({
-  id: size.id,
-  label: `${size.widthIn} × ${size.heightIn} in`,
-}));
+].map((size) => ({ ...size, label: `${size.widthIn} × ${size.heightIn} in` }));
 
 /**
- * Builds the size list for one frame. The price grows with the frame's
- * perimeter (more moulding) and is rounded to the nearest Rs 10.
- * Only used for mock data: the real price comes from packages/pricing (H3).
+ * Builds the size list for one frame. Retail price grows with the perimeter
+ * (more moulding), rounded to Rs 10. Wholesale is 80% of retail.
  */
-function sizes(rupeesPerInch: number, largestSizeId: string): FrameSize[] {
+function sizes(rupeesPerInch: number, largestSizeId: string): SizeRow[] {
   const lastIndex = STANDARD_SIZES.findIndex((size) => size.id === largestSizeId);
   return STANDARD_SIZES.slice(0, lastIndex + 1).map((size) => {
     const perimeterIn = 2 * (size.widthIn + size.heightIn);
     const rupees = Math.round((450 + perimeterIn * rupeesPerInch) / 10) * 10;
-    return {
-      id: size.id,
-      label: `${size.widthIn} × ${size.heightIn} in`,
-      widthIn: size.widthIn,
-      heightIn: size.heightIn,
-      pricePaisa: rupees * 100,
-    };
+    return { ...size, pricePaisa: rupees * 100, wholesalePricePaisa: rupees * 80 };
   });
 }
 
@@ -46,7 +45,7 @@ const RETAIL_BREAKS: QuantityBreak[] = [
   { minQty: 25, discountPercent: 15 },
 ];
 
-export const mockCatalog: FrameProduct[] = [
+export const productRows: ProductRow[] = [
   {
     id: "mld-golden-crystal",
     slug: "golden-crystal",
@@ -59,10 +58,12 @@ export const mockCatalog: FrameProduct[] = [
     faceWidthMm: 45,
     depthMm: 22,
     swatch: { light: "#f1d77a", base: "#c9a227", dark: "#7d6214" },
+    pricePerFtPaisa: 32000,
     sizes: sizes(32, "24x36"),
     quantityBreaks: RETAIL_BREAKS,
     bestSeller: true,
     addedOn: "2026-06-12",
+    active: true,
   },
   {
     id: "mld-walnut-classic",
@@ -76,10 +77,12 @@ export const mockCatalog: FrameProduct[] = [
     faceWidthMm: 32,
     depthMm: 20,
     swatch: { light: "#8a5a40", base: "#5b3a29", dark: "#2f1d14" },
+    pricePerFtPaisa: 30000,
     sizes: sizes(30, "24x36"),
     quantityBreaks: RETAIL_BREAKS,
     bestSeller: true,
     addedOn: "2026-03-02",
+    active: true,
   },
   {
     id: "mld-black-matte",
@@ -93,10 +96,12 @@ export const mockCatalog: FrameProduct[] = [
     faceWidthMm: 25,
     depthMm: 18,
     swatch: { light: "#4a4542", base: "#24211f", dark: "#0d0c0b" },
+    pricePerFtPaisa: 22000,
     sizes: sizes(22, "24x36"),
     quantityBreaks: RETAIL_BREAKS,
     bestSeller: true,
     addedOn: "2026-08-20",
+    active: true,
   },
   {
     id: "mld-sheesham-natural",
@@ -110,10 +115,12 @@ export const mockCatalog: FrameProduct[] = [
     faceWidthMm: 38,
     depthMm: 22,
     swatch: { light: "#d2a679", base: "#a87a4f", dark: "#6b4a2c" },
+    pricePerFtPaisa: 34000,
     sizes: sizes(34, "20x30"),
     quantityBreaks: RETAIL_BREAKS,
     bestSeller: true,
     addedOn: "2026-05-15",
+    active: true,
   },
   {
     id: "mld-silver-line",
@@ -127,10 +134,12 @@ export const mockCatalog: FrameProduct[] = [
     faceWidthMm: 12,
     depthMm: 25,
     swatch: { light: "#e4e6e8", base: "#a9adb1", dark: "#5f6367" },
+    pricePerFtPaisa: 26000,
     sizes: sizes(26, "24x36"),
     quantityBreaks: RETAIL_BREAKS,
     bestSeller: true,
     addedOn: "2026-09-01",
+    active: true,
   },
   {
     id: "mld-ivory-gallery",
@@ -144,10 +153,12 @@ export const mockCatalog: FrameProduct[] = [
     faceWidthMm: 40,
     depthMm: 24,
     swatch: { light: "#ffffff", base: "#ece5d8", dark: "#bdb2a0" },
+    pricePerFtPaisa: 28000,
     sizes: sizes(28, "24x36"),
     quantityBreaks: RETAIL_BREAKS,
     bestSeller: true,
     addedOn: "2026-10-10",
+    active: true,
   },
   {
     id: "mld-shalimar-ornate",
@@ -161,10 +172,12 @@ export const mockCatalog: FrameProduct[] = [
     faceWidthMm: 65,
     depthMm: 30,
     swatch: { light: "#d9bc6a", base: "#a8842c", dark: "#5c4612" },
+    pricePerFtPaisa: 48000,
     sizes: sizes(48, "20x30"),
     quantityBreaks: RETAIL_BREAKS,
     bestSeller: true,
     addedOn: "2026-02-18",
+    active: true,
   },
   {
     id: "mld-charcoal-slim",
@@ -178,10 +191,12 @@ export const mockCatalog: FrameProduct[] = [
     faceWidthMm: 10,
     depthMm: 22,
     swatch: { light: "#5d5f62", base: "#36383b", dark: "#18191b" },
+    pricePerFtPaisa: 24000,
     sizes: sizes(24, "24x36"),
     quantityBreaks: RETAIL_BREAKS,
     bestSeller: true,
     addedOn: "2026-11-05",
+    active: true,
   },
   {
     id: "mld-rosewood-heritage",
@@ -195,10 +210,12 @@ export const mockCatalog: FrameProduct[] = [
     faceWidthMm: 42,
     depthMm: 24,
     swatch: { light: "#7a3f2e", base: "#552719", dark: "#2a120b" },
+    pricePerFtPaisa: 36000,
     sizes: sizes(36, "20x30"),
     quantityBreaks: RETAIL_BREAKS,
     bestSeller: false,
     addedOn: "2026-07-22",
+    active: true,
   },
   {
     id: "mld-white-float",
@@ -212,10 +229,12 @@ export const mockCatalog: FrameProduct[] = [
     faceWidthMm: 20,
     depthMm: 35,
     swatch: { light: "#ffffff", base: "#f2f0ec", dark: "#c9c4bb" },
+    pricePerFtPaisa: 20000,
     sizes: sizes(20, "16x20"),
     quantityBreaks: RETAIL_BREAKS,
     bestSeller: false,
     addedOn: "2026-11-28",
+    active: true,
   },
   {
     id: "mld-champagne-bevel",
@@ -229,10 +248,12 @@ export const mockCatalog: FrameProduct[] = [
     faceWidthMm: 15,
     depthMm: 20,
     swatch: { light: "#efe0b8", base: "#cdb57c", dark: "#8a7442" },
+    pricePerFtPaisa: 27000,
     sizes: sizes(27, "20x30"),
     quantityBreaks: RETAIL_BREAKS,
     bestSeller: false,
     addedOn: "2026-10-30",
+    active: true,
   },
   {
     id: "mld-ebony-baroque",
@@ -246,19 +267,55 @@ export const mockCatalog: FrameProduct[] = [
     faceWidthMm: 70,
     depthMm: 32,
     swatch: { light: "#55524f", base: "#26211e", dark: "#0b0908" },
+    pricePerFtPaisa: 44000,
     sizes: sizes(44, "24x36"),
     quantityBreaks: RETAIL_BREAKS,
     bestSeller: false,
     addedOn: "2026-04-09",
+    active: true,
+  },
+  {
+    // Discontinued: kept in the table for old orders, hidden from the shop.
+    id: "mld-old-teak",
+    slug: "old-teak",
+    name: "Old Teak",
+    description: "A discontinued teak moulding.",
+    style: "classic",
+    material: "wood",
+    colour: "natural",
+    finish: "Oiled teak",
+    faceWidthMm: 30,
+    depthMm: 20,
+    swatch: { light: "#b8875a", base: "#8a5f3a", dark: "#4f3420" },
+    quantityBreaks: RETAIL_BREAKS,
+    pricePerFtPaisa: 30000,
+    sizes: sizes(30, "16x20"),
+    bestSeller: false,
+    addedOn: "2025-01-10",
+    active: false,
   },
 ];
 
-/** Finds one frame by its URL slug, or undefined if there is none. */
-export function getFrameBySlug(slug: string): FrameProduct | undefined {
-  return mockCatalog.find((frame) => frame.slug === slug);
-}
+export type MatRow = { id: string; name: string; hex: string; pricePerSqftPaisa: number; active: boolean };
+export type GlazingRow = { id: string; name: string; description: string; pricePerSqftPaisa: number; active: boolean };
+export type HardwareRow = { id: string; name: string; feePaisa: number; active: boolean };
 
-/** The cheapest size of a frame, shown as "From Rs ..." on cards. */
-export function startingPrice(frame: FrameProduct): number {
-  return Math.min(...frame.sizes.map((size) => size.pricePaisa));
-}
+export const matRows: MatRow[] = [
+  { id: "mat-ivory", name: "Ivory", hex: "#f4efe3", pricePerSqftPaisa: 18000, active: true },
+  { id: "mat-white", name: "Bright white", hex: "#ffffff", pricePerSqftPaisa: 18000, active: true },
+  { id: "mat-black", name: "Black core", hex: "#1f1a17", pricePerSqftPaisa: 22000, active: true },
+  { id: "mat-sage", name: "Sage green", hex: "#a7b49b", pricePerSqftPaisa: 22000, active: true },
+];
+
+export const glazingRows: GlazingRow[] = [
+  { id: "glz-clear", name: "Clear glass", description: "Standard 2 mm float glass.", pricePerSqftPaisa: 25000, active: true },
+  { id: "glz-anti-glare", name: "Anti-glare glass", description: "Cuts reflections from windows and lamps.", pricePerSqftPaisa: 45000, active: true },
+  { id: "glz-uv-acrylic", name: "UV acrylic", description: "Light, shatter-proof and blocks 99% of UV.", pricePerSqftPaisa: 65000, active: true },
+  { id: "glz-none", name: "No glazing", description: "For canvas and textured art.", pricePerSqftPaisa: 0, active: true },
+];
+
+export const hardwareRows: HardwareRow[] = [
+  { id: "hw-wall-hook", name: "Wall hook and D-rings", feePaisa: 15000, active: true },
+  { id: "hw-table-stand", name: "Table stand (up to 12 × 16 in)", feePaisa: 20000, active: true },
+  { id: "hw-security", name: "Security hangers", feePaisa: 35000, active: false },
+];
