@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useCart } from "@/lib/cart";
-import { ARTWORKS, ART_FALLBACK, DEFAULT_ARTWORK, artUrl } from "@/lib/artworks";
+import { ARTWORKS, DEFAULT_ARTWORK, artBackground, artUrl } from "@/lib/artworks";
 import { apiFetch, type Breakdown, type QuoteRequest } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
 import { formatPKR } from "@/lib/format";
@@ -134,7 +134,7 @@ export function Studio() {
                 aria-label={`${a.title} by ${a.artist}`}
                 onClick={() => setArt(artUrl(a.id))}
                 className={`size-16 shrink-0 rounded-full bg-cover bg-center ring-offset-2 transition hover:scale-110 ${(art ?? DEFAULT_ARTWORK) === artUrl(a.id) ? "ring-2 ring-primary" : ""}`}
-                style={{ background: `center / cover url(${artUrl(a.id, 200)}), ${ART_FALLBACK}` }}
+                style={{ background: artBackground(artUrl(a.id)) }}
               />
             ))}
           </div>

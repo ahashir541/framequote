@@ -1,4 +1,4 @@
-import { ART_FALLBACK } from "@/lib/artworks";
+import { artBackground } from "@/lib/artworks";
 import type { CSSProperties } from "react";
 
 export type FrameLook = {
@@ -68,7 +68,7 @@ export function FramedArt({ look, style, className }: { look: FrameLook; style?:
             bottom: pct(mat, h - 2 * look.faceWidthMm),
             left: pct(mat, w - 2 * look.faceWidthMm),
             right: pct(mat, w - 2 * look.faceWidthMm),
-            background: look.art ? `center / cover no-repeat url(${look.art}), ${ART_FALLBACK}` : DEFAULT_ART,
+            background: look.art ? artBackground(look.art) : DEFAULT_ART,
             boxShadow: mat ? "inset 0 1px 3px rgba(0,0,0,.3)" : undefined,
           }}
         />
