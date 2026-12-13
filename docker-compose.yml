@@ -16,6 +16,9 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${API_URL:-http://localhost:4000}
         NEXT_PUBLIC_SITE_URL: ${SITE_URL:-http://localhost:3000}
+    environment:
+      # Inside Docker the web server reaches the API by its service name, not localhost.
+      API_URL: http://api:4000
     ports: ["3000:3000"]
     depends_on: [api]
     restart: unless-stopped

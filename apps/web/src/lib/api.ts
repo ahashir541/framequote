@@ -8,7 +8,8 @@ import { toQueryString, type CatalogFilters } from "./catalog-filters";
   and the API address is not a secret.
 */
 
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
+// API_URL is for a private address (Docker: http://api:4000). Without it we use the public address.
+const API_URL = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 /** Thrown when the API answers with an error, so the page can show a message. */
 export class ApiError extends Error {
