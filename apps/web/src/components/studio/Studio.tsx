@@ -235,7 +235,9 @@ export function Studio() {
             size="lg"
             disabled={!quote || !request}
             onClick={() => {
-              add({ ...request!, label: `${m.name}, ${widthIn} × ${heightIn} in`, unitPricePaisa: quote!.unitPricePaisa, swatch: m.swatch.base });
+              // An uploaded picture only exists in this tab, so the cart shows the default art instead.
+              const cartArt = look.art?.startsWith("blob:") ? undefined : look.art;
+              add({ label: `${m.name}, ${widthIn} × ${heightIn} in`, request: request!, breakdown: quote!, look: { ...look, art: cartArt } });
               setAdded(true);
             }}
           >
