@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 // A page for reviewers: it shows every design token and UI component in one place.
 export const metadata: Metadata = {
-  title: "Style guide · FrameQuote",
+  title: "Style guide",
   robots: { index: false }, // internal page, keep it out of search results
 };
 
