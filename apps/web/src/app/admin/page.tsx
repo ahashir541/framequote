@@ -67,20 +67,20 @@ export default function AdminPage() {
 
   if (!key)
     return (
-      <main className="mx-auto max-w-sm px-4 py-12">
-        <h1 className="font-heading text-3xl">Workshop login</h1>
+      <div className="mx-auto max-w-sm px-4 py-12">
+        <h1 className="font-display text-3xl">Workshop login</h1>
         <form className="mt-4 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); load(String(new FormData(e.currentTarget).get("key"))); }}>
           <Input name="key" type="password" label="Admin key" required />
           {error && <p className="text-danger">{error}</p>}
           <Button type="submit">Log in</Button>
         </form>
-      </main>
+      </div>
     );
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex items-center justify-between">
-        <h1 className="font-heading text-3xl">Orders</h1>
+        <h1 className="font-display text-3xl">Orders</h1>
         <Button variant="ghost" onClick={() => load(key)}>Refresh</Button>
       </div>
       {orders && (
@@ -135,7 +135,7 @@ export default function AdminPage() {
           </tbody>
         </table>
       </div>
-    </main>
+    </div>
   );
 }
 
