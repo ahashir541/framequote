@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { SEED_RULES, SEED_TIERS } from "../pricing-data.js";
+import { MAIN_SHOP } from "../shops/store.js";
 import { ITEM_KINDS, type Item, type ItemKind, type SavedItem } from "./items.js";
 import type { Photo } from "./photo.js";
 
@@ -122,11 +123,15 @@ export function fromRow(kind: ItemKind, row: Record<string, unknown>): SavedItem
 const PHOTO_BUCKET = "shop-photos";
 const ALREADY_EXISTS = "23505"; // Postgres code for a repeated key
 
-/** Keeps items in the Supabase tables that quotes and orders are calculated from, and photos in Supabase Storage. */
+/** Keeps one shop's items in the Supabase tables that quotes and orders are calculated from, and photos in Supabase Storage. */
 export class SupabasePriceStore implements PriceStore {
   private db;
 
-  constructor(url: string, serviceRoleKey: string) {
+  constructor(
+    url: string,
+    serviceRoleKey: string,
+    private shop = MAIN_SHOP,
+  ) {
     this.db = createClient(url, serviceRoleKey, { auth: { persistSession: false } });
   }
 
@@ -134,7 +139,7 @@ export class SupabasePriceStore implements PriceStore {
     const lists = await Promise.all(
       ITEM_KINDS.map(async (kind) => {
         const { table, columns } = TABLES[kind];
-        const { data, error } = await this.db.from(table).select(Object.values(columns).join(", ")).order("sku");
+        const { data, error } = await this.db.from(table).select(Object.values(columns).join(", ")).eq("shop_id", this.shop).order("sku");
         if (error) throw error;
         return (data as unknown as Record<string, unknown>[]).map((row) => fromRow(kind, row));
       }),
@@ -143,21 +148,21 @@ export class SupabasePriceStore implements PriceStore {
   }
 
   async add(item: Item) {
-    const { error } = await this.db.from(TABLES[item.kind].table).insert(toNewRow(item));
+    const { error } = await this.db.from(TABLES[item.kind].table).insert({ ...toNewRow(item), shop_id: this.shop });
     if (error?.code === ALREADY_EXISTS) return false;
     if (error) throw error;
     return true;
   }
 
   async change(kind: ItemKind, sku: string, changes: ItemChanges) {
-    const { data, error } = await this.db.from(TABLES[kind].table).update(toRow(kind, changes)).eq("sku", sku).select("sku");
+    const { data, error } = await this.db.from(TABLES[kind].table).update(toRow(kind, changes)).eq("shop_id", this.shop).eq("sku", sku).select("sku");
     if (error) throw error;
     return data.length === 1;
   }
 
   async savePhoto(sku: string, photo: Photo) {
     // A new name every time, so browsers never show the old photo.
-    const path = `${sku}-${randomUUID()}.${photo.type.split("/")[1]}`;
+    const path = `${this.shop}/${sku}-${randomUUID()}.${photo.type.split("/")[1]}`;
     const bucket = this.db.storage.from(PHOTO_BUCKET);
     const { error } = await bucket.upload(path, photo.bytes, { contentType: photo.type });
     if (error) throw error;
@@ -165,7 +170,7 @@ export class SupabasePriceStore implements PriceStore {
   }
 
   private async latestRules() {
-    const { data, error } = await this.db.from("price_rules").select("*").order("version", { ascending: false }).limit(1).single();
+    const { data, error } = await this.db.from("price_rules").select("*").eq("shop_id", this.shop).order("version", { ascending: false }).limit(1).single();
     if (error) throw error;
     return data as { version: number; waste_factor: string; min_price_paisa: number; labour_bands: { max_ui: number; paisa: number }[] };
   }
@@ -173,7 +178,7 @@ export class SupabasePriceStore implements PriceStore {
   async charges() {
     const [rules, tiers] = await Promise.all([
       this.latestRules(),
-      this.db.from("price_tiers").select("min_qty, discount_pct").eq("kind", "retail").order("min_qty"),
+      this.db.from("price_tiers").select("min_qty, discount_pct").eq("shop_id", this.shop).eq("kind", "retail").order("min_qty"),
     ]);
     if (tiers.error) throw tiers.error;
     return {
@@ -185,12 +190,13 @@ export class SupabasePriceStore implements PriceStore {
 
   async saveCharges({ minPricePaisa, labour, discounts }: Charges) {
     for (const { minQty, discountPct } of discounts) {
-      const { error } = await this.db.from("price_tiers").update({ discount_pct: discountPct }).eq("kind", "retail").eq("min_qty", minQty);
+      const { error } = await this.db.from("price_tiers").update({ discount_pct: discountPct }).eq("shop_id", this.shop).eq("kind", "retail").eq("min_qty", minQty);
       if (error) throw error;
     }
     // Price rules are never changed. A new version is added, so old orders still point at the rules they were priced with.
     const old = await this.latestRules();
     const { error } = await this.db.from("price_rules").insert({
+      shop_id: this.shop,
       version: old.version + 1,
       waste_factor: old.waste_factor,
       min_price_paisa: minPricePaisa,

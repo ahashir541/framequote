@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ShopLink } from "@/components/shop/ShopContext";
 import { useState } from "react";
 import { buttonClasses } from "@/components/ui/Button";
 
@@ -63,9 +63,9 @@ export default function QuizPage() {
         <p className="text-muted">Your frame match is</p>
         <h1 className="font-display text-4xl text-primary">{r.title}</h1>
         <p className="mt-3">{r.why}</p>
-        <Link href={`/studio?colour=${r.moulding}&mat=${r.mat}&glazing=${r.glazing}`} className={buttonClasses("primary", "lg", "mt-8")}>
+        <ShopLink href={`/studio?colour=${r.moulding}&mat=${r.mat}&glazing=${r.glazing}`} className={buttonClasses("primary", "lg", "mt-8")}>
           Open it in the studio
-        </Link>
+        </ShopLink>
         <button className="mt-4 block w-full text-sm text-muted underline" onClick={() => setAnswers([])}>Start again</button>
       </div>
     );

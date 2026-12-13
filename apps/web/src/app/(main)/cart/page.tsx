@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ShopLink, useShop } from "@/components/shop/ShopContext";
 import QRCode from "qrcode";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { CartLine } from "@/components/cart/CartLine";
@@ -10,12 +10,14 @@ import { Input } from "@/components/ui/Input";
 import { useCart } from "@/lib/cart";
 import { ApiFetchError, apiFetch, type Breakdown } from "@/lib/client-api";
 import { formatPKR } from "@/lib/format";
+import { shopPage } from "@/lib/shop";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 
 /** The API's answer when a price is not the one the buyer saw (status 409). */
 type PriceChanged = { totalPaisa: number; breakdowns: Breakdown[] };
 
 export default function CartPage() {
+  const shop = useShop();
   const { items, totalPaisa, remove, updatePrices, clear } = useCart();
   const [isGift, setIsGift] = useState(false);
   const [photo, setPhoto] = useState<string>();
@@ -55,7 +57,7 @@ export default function CartPage() {
         },
       });
       const qr = order.giftToken
-        ? await QRCode.toDataURL(`${window.location.origin}/gift/${order.giftToken}`, { width: 240, margin: 1 })
+        ? await QRCode.toDataURL(`${window.location.origin}${shopPage(shop?.slug, `/gift/${order.giftToken}`)}`, { width: 240, margin: 1 })
         : undefined;
       setPlaced({ ...order, qr });
       clear();
@@ -81,7 +83,7 @@ export default function CartPage() {
         <h1 className="font-display text-3xl font-semibold">Your cart</h1>
         {items.length === 0 ? (
           <p className="mt-4 text-muted">
-            Your cart is empty. <Link href="/studio" className="underline">Design a frame</Link>
+            Your cart is empty. <ShopLink href="/studio" className="underline">Design a frame</ShopLink>
           </p>
         ) : (
           <>

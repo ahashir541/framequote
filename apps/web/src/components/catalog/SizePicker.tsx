@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ShopLink } from "@/components/shop/ShopContext";
 import { useState } from "react";
 import { buttonClasses } from "@/components/ui/Button";
 import type { FrameProduct } from "@framequote/types";
@@ -85,9 +85,9 @@ export function SizePicker({ frame }: { frame: FrameProduct }) {
       </div>
 
       <div className="flex flex-col gap-2">
-        <Link href={studioLink} className={buttonClasses("primary", "lg", "w-full")}>
+        <ShopLink href={studioLink} className={buttonClasses("primary", "lg", "w-full")}>
           Customise this frame
-        </Link>
+        </ShopLink>
         <p className="text-sm text-muted">
           Change the size, add a mat or choose the glass in the studio. You see the exact price before you order.
         </p>
