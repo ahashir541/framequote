@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { FrameProduct } from "@framequote/types";
+import { WoodSides } from "@/components/studio/WoodSides";
 import { cn } from "@/lib/cn";
 import { ARTWORKS, artBackground, artUrl } from "@/lib/artworks";
 
@@ -8,11 +9,12 @@ import { ARTWORKS, artBackground, artUrl } from "@/lib/artworks";
   The moulding is one thick border with a different shade on each side:
   browsers join borders at 45°, which gives real-looking mitred corners.
   Light comes from the top left, so top/left are lighter and bottom/right darker.
+  If the admin added a photo of the real wood, it is laid over the border.
 */
 
 
 type FramePreviewProps = {
-  frame: Pick<FrameProduct, "name" | "swatch" | "faceWidthMm">;
+  frame: Pick<FrameProduct, "name" | "swatch" | "stripUrl" | "faceWidthMm">;
   artwork?: number; // which of the ARTWORKS to show
   mat?: boolean; // show an off-white mat between frame and art
   className?: string;
@@ -38,7 +40,7 @@ export function FramePreview({ frame, artwork = 0, mat = true, className }: Fram
     <div
       role="img"
       aria-label={`${frame.name} frame`}
-      className={cn("@container aspect-[4/5] w-full", className)}
+      className={cn("@container relative aspect-[4/5] w-full", className)}
     >
       <div className="h-full w-full bg-[#f7f3ea]" style={frameStyle}>
         <div className={cn("h-full w-full", mat && "p-[9cqw] shadow-[inset_0_2px_4px_rgb(0_0_0/0.25)]")}>
@@ -48,6 +50,8 @@ export function FramePreview({ frame, artwork = 0, mat = true, className }: Fram
           />
         </div>
       </div>
+      {/* The preview is 4:5, so its height is 125% of its width. */}
+      {frame.stripUrl && <WoodSides stripUrl={frame.stripUrl} width="100cqw" height="125cqw" face={`${faceWidth}cqw`} />}
     </div>
   );
 }

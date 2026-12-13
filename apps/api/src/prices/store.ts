@@ -73,6 +73,7 @@ export const TABLES: Record<ItemKind, { table: string; columns: Partial<Record<k
       ...COMMON,
       pricePaisa: "price_per_ft_paisa",
       photoUrl: "photo_url",
+      stripUrl: "strip_url",
       hex: "hex",
       description: "description",
       faceWidthMm: "face_width_mm",
