@@ -10,7 +10,8 @@ import { SupabaseOrderStore, supabaseCaller } from "./orders/supabase-store.js";
 import { trackingRouter } from "./orders/tracking.js";
 import { pricingRouter } from "./routes/pricing.js";
 import { pricesRouter } from "./prices/routes.js";
-import { MemoryPriceStore, SupabasePriceStore, withSavedPrices, type PriceStore } from "./prices/store.js";
+import { withSavedItems } from "./prices/items.js";
+import { MemoryPriceStore, SupabasePriceStore, type PriceStore } from "./prices/store.js";
 import { seedCatalogSource, type CatalogSource } from "./catalog/source.js";
 
 type AppOptions = {
@@ -20,11 +21,11 @@ type AppOptions = {
   loadPricing?: LoadPricingData;
   /** Where orders are kept. Tests pass a fresh one. */
   orders?: OrderStore;
-  /** Where the prices set by the admin are kept. */
+  /** Where the prices, materials and photos set by the admin are kept. */
   prices?: PriceStore;
 };
 
-/** Saves prices in Supabase when it is set up in .env, otherwise in memory. */
+/** Saves the admin's changes in Supabase when it is set up in .env, otherwise in memory. */
 function defaultPriceStore(): PriceStore {
   const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
   if (!SUPABASE_URL) return new MemoryPriceStore();
@@ -43,7 +44,7 @@ function defaultOrderStore(): OrderStore {
 // Builds the Express app without starting it, so tests can call it directly.
 export function createApp({ catalogSource = seedCatalogSource, prices = defaultPriceStore(), orders = defaultOrderStore(), ...options }: AppOptions = {}) {
   const app = express();
-  const catalog = withSavedPrices(catalogSource, prices);
+  const catalog = withSavedItems(catalogSource, prices);
   const loadPricing = options.loadPricing ?? (process.env.SUPABASE_URL ? loadFromSupabase : loadFromCatalog(catalog, () => prices.charges()));
 
   // Behind a host's proxy every visitor seems to have the proxy's IP address, which would break the

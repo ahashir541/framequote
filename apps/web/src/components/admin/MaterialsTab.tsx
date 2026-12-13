@@ -1,0 +1,144 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
+import { apiFetch } from "@/lib/client-api";
+import { shrinkPhoto } from "@/lib/shrink-photo";
+import { AddItemForm } from "./AddItemForm";
+import { ChargesForm } from "./ChargesForm";
+
+export type ItemKind = "frame" | "mat" | "glass" | "hanging" | "picture";
+export type Item = { kind: ItemKind; sku: string; name: string; active: boolean; pricePaisa?: number; photoUrl?: string; hex?: string };
+export type Section = { kind: ItemKind; title: string; one: string; unit?: string; photo: boolean };
+
+export const PHOTO_SIDE = 1000;
+
+const SECTIONS: Section[] = [
+  { kind: "frame", title: "Frames", one: "frame", unit: "per foot", photo: true },
+  { kind: "mat", title: "Borders (mat)", one: "border", unit: "per sq ft", photo: true },
+  { kind: "glass", title: "Glass", one: "glass", unit: "per sq ft", photo: false },
+  { kind: "hanging", title: "Hanging", one: "hanging item", unit: "per frame", photo: false },
+  { kind: "picture", title: "Pictures for the frame", one: "picture", photo: true },
+];
+
+/** Lets the admin add, hide and price everything a customer can choose. Prices are typed in rupees. */
+export function MaterialsTab({ adminKey }: { adminKey: string }) {
+  const [items, setItems] = useState<Item[]>();
+  const [error, setError] = useState<string>();
+
+  const load = useCallback(() => {
+    apiFetch<Item[]>("/admin/items", { headers: { "x-admin-key": adminKey } })
+      .then(setItems)
+      .catch((e: Error) => setError(e.message));
+  }, [adminKey]);
+  useEffect(load, [load]);
+
+  if (error) return <p className="mt-6 text-danger" role="alert">{error}</p>;
+  if (!items) return <p className="mt-6 text-muted">Loading materials…</p>;
+
+  return (
+    <>
+      <p className="mt-6 text-muted">Customers see a change at once. Orders already placed keep their old price.</p>
+      <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
+        {SECTIONS.map((section) => {
+          const rows = items.filter((item) => item.kind === section.kind);
+          return (
+            <section key={section.kind} className="rounded-card border border-border bg-surface p-5">
+              <h2 className="font-display text-xl">{section.title}</h2>
+              <AddItemForm section={section} adminKey={adminKey} onAdded={load} />
+              {section.kind === "picture" && <p className="mt-2 text-sm text-muted">The website&apos;s own paintings are always shown too.</p>}
+              <ul className="mt-2 divide-y divide-border">
+                {rows.map((item) => (
+                  <ItemLine key={item.sku} item={item} section={section} adminKey={adminKey} />
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+        <ChargesForm adminKey={adminKey} />
+      </div>
+    </>
+  );
+}
+
+function ItemLine({ item: first, section, adminKey }: { item: Item; section: Section; adminKey: string }) {
+  const [item, setItem] = useState(first);
+  const [rupees, setRupees] = useState(String((first.pricePaisa ?? 0) / 100));
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string }>();
+
+  async function change(changes: () => Promise<object> | object, done: string) {
+    setBusy(true);
+    setMessage(undefined);
+    try {
+      setItem(await apiFetch<Item>(`/admin/items/${item.sku}`, { method: "PATCH", headers: { "x-admin-key": adminKey }, json: await changes() }));
+      setMessage({ ok: true, text: done });
+    } catch (e) {
+      setMessage({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function savePrice(event: FormEvent) {
+    event.preventDefault();
+    change(() => ({ pricePaisa: Number(rupees) * 100 }), "Price saved");
+  }
+
+  return (
+    <li className="py-3">
+      <div className="flex flex-wrap items-center gap-3">
+        {section.photo && (
+          <span
+            aria-hidden="true"
+            className="size-11 shrink-0 rounded-lg border border-border bg-cover bg-center"
+            style={item.photoUrl ? { backgroundImage: `url("${item.photoUrl}")` } : { backgroundColor: item.hex }}
+          />
+        )}
+        <label htmlFor={item.sku} className={cn("min-w-24 flex-1", !item.active && "opacity-60")}>
+          <span className="block font-medium">{item.name}{!item.active && " (hidden)"}</span>
+          {section.unit && <span className="text-sm text-muted">Rs {section.unit}</span>}
+        </label>
+        {section.unit && (
+          <form onSubmit={savePrice} className="flex items-center gap-2">
+            <input
+              id={item.sku}
+              type="number"
+              min={1}
+              max={100000}
+              step={1}
+              required
+              value={rupees}
+              onChange={(e) => { setRupees(e.target.value); setMessage(undefined); }}
+              className="h-11 w-24 rounded-lg border border-muted bg-surface px-3"
+            />
+            <Button type="submit" size="sm" disabled={busy || Number(rupees) * 100 === item.pricePaisa}>Save</Button>
+          </form>
+        )}
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-4 text-sm">
+        <button type="button" disabled={busy} className="min-h-8 underline" onClick={() => change(() => ({ active: !item.active }), item.active ? "Hidden from customers" : "Customers can see it again")}>
+          {item.active ? "Hide" : "Show"}<span className="sr-only"> {item.name}</span>
+        </button>
+        {section.photo && (
+          <label className="inline-flex min-h-8 cursor-pointer items-center underline focus-within:outline-2">
+            {item.photoUrl ? "Change photo" : "Add photo"}<span className="sr-only"> of {item.name}</span>
+            <input
+              type="file"
+              accept="image/*"
+              disabled={busy}
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) change(async () => ({ photo: await shrinkPhoto(file, PHOTO_SIDE) }), "Photo saved");
+              }}
+            />
+          </label>
+        )}
+        {message && <span role="status" className={message.ok ? "text-success" : "text-danger"}>{message.text}</span>}
+      </div>
+    </li>
+  );
+}

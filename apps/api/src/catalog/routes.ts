@@ -64,30 +64,33 @@ export function createCatalogRouter(source: CatalogSource): Router {
   });
 
   router.get("/studio/materials", async (_req, res) => {
-    const [products, mats, glazing, hardware] = await Promise.all([
+    const [products, mats, glazing, hardware, pictures] = await Promise.all([
       source.listProducts(),
       source.listMats(),
       source.listGlazing(),
       source.listHardware(),
+      source.listPictures?.() ?? [],
     ]);
 
     // Only active rows, and only the fields the studio needs.
     const body: StudioMaterialsResponse = {
       mouldings: products
         .filter((product) => product.active)
-        .map(({ id, name, colour, faceWidthMm, pricePerFtPaisa, swatch }) => ({
+        .map(({ id, name, colour, faceWidthMm, pricePerFtPaisa, swatch, photoUrl }) => ({
           id,
           name,
           colour,
           faceWidthMm,
           pricePerFtPaisa,
           swatch,
+          photoUrl,
         })),
-      mats: mats.filter((mat) => mat.active).map(({ id, name, hex, pricePerSqftPaisa }) => ({ id, name, hex, pricePerSqftPaisa })),
+      mats: mats.filter((mat) => mat.active).map(({ id, name, hex, pricePerSqftPaisa, photoUrl }) => ({ id, name, hex, pricePerSqftPaisa, photoUrl })),
       glazing: glazing
         .filter((item) => item.active)
         .map(({ id, name, description, pricePerSqftPaisa }) => ({ id, name, description, pricePerSqftPaisa })),
       hardware: hardware.filter((item) => item.active).map(({ id, name, feePaisa }) => ({ id, name, feePaisa })),
+      pictures: pictures.filter((picture) => picture.active).map(({ id, name, photoUrl }) => ({ id, name, photoUrl })),
     };
     res.json(body);
   });
