@@ -16,7 +16,7 @@
 Do this after the code is merged to `main`.
 
 1. **Database on Supabase:** create a project. In the SQL Editor, run the files in `supabase/migrations`
-   in order (1, 2, 3), then `supabase/seed.sql`.
+   in order (1, 2, 3, 4), then `supabase/seed.sql`.
 2. **API on Render:** New > Blueprint > this repo. It reads `render.yaml`.
    - Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (Supabase > Project Settings > API).
      The service role key can read everything: never put it in the web app or on GitHub.
