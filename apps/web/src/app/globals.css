@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+/*
+  FrameQuote design tokens.
+  Colours are CSS variables, so the same class (for example bg-surface)
+  works in light and dark mode: only the variable's value changes.
+*/
+
+:root {
+  color-scheme: light;
+
+  /* Brand colours (fixed, from the SRS) */
+  --brand-paper: #faf7f2; /* warm off-white */
+  --brand-ink: #1f1a17;
+  --brand-walnut: #5b3a29; /* primary */
+  --brand-gold: #c9a227; /* accent: decoration only, too light for text on paper */
+
+  /* Semantic colours used by components */
+  --bg: var(--brand-paper);
+  --surface: #ffffff;
+  --fg: var(--brand-ink);
+  --muted: #6b625b; /* secondary text, 5.6:1 on paper */
+  --border: #e3dbd0;
+  --primary: var(--brand-walnut);
+  --primary-hover: #4a2f21;
+  --primary-fg: #ffffff;
+  --accent: var(--brand-gold);
+  --ring: var(--brand-walnut); /* keyboard focus outline */
+  --success: #2f6b3a;
+  --danger: #a3302a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #171310;
+    --surface: #221c18;
+    --fg: #f3eee7;
+    --muted: #b8ada2;
+    --border: #3b322b;
+    --primary: #e2cba8; /* light walnut, so it stands out on a dark page */
+    --primary-hover: #efdcbf;
+    --primary-fg: var(--brand-ink);
+    --ring: var(--brand-gold);
+    --success: #7fc28c;
+    --danger: #f08a82;
+  }
+}
+
+/* Turn the variables into Tailwind classes: bg-bg, text-fg, border-border, font-display ... */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+
+  --color-paper: var(--brand-paper);
+  --color-ink: var(--brand-ink);
+  --color-walnut: var(--brand-walnut);
+  --color-gold: var(--brand-gold);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-playfair), Georgia, serif;
+  --font-urdu: var(--font-nastaliq), serif;
+}
+
+/* Spacing and shape tokens */
+@theme {
+  --spacing-gutter: 1rem; /* side padding on phones: px-gutter */
+  --spacing-section: 4rem; /* gap between page sections: py-section */
+  --container-page: 72rem; /* max content width: max-w-page */
+  --radius-card: 0.75rem; /* rounded-card */
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+}
+
+/* One clear focus style for every interactive element (WCAG 2.2: focus visible) */
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}

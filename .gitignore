@@ -9,3 +9,8 @@ build/
 Thumbs.db
 .vscode/
 .idea/
+.next/
+coverage/
+*.tsbuildinfo
+.turbo/
+supabase/.temp/
