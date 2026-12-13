@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import type { FrameProduct } from "@framequote/types";
 import { formatPKR } from "@/lib/format";
+import { FramePhoto } from "./FramePhoto";
 import { FramePreview } from "./FramePreview";
 
 type FrameCardProps = {
@@ -19,7 +20,7 @@ export function FrameCard({ frame, artwork = 0, headingLevel: Heading = "h3" }: 
   return (
     <article className="group relative flex flex-col">
       <div className="relative rounded-card bg-stage p-[12%] transition-colors group-hover:bg-stage-hover">
-        <FramePreview frame={frame} artwork={artwork} />
+        {frame.photoUrl ? <FramePhoto frame={frame} /> : <FramePreview frame={frame} artwork={artwork} />}
         {frame.bestSeller && (
           <Badge variant="gold" className="absolute top-2 left-2">
             Best seller

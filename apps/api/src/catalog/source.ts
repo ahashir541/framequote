@@ -1,5 +1,5 @@
 import { glazingRows, hardwareRows, matRows, productRows } from "./seed-data.js";
-import type { GlazingRow, HardwareRow, MatRow, ProductRow } from "./seed-data.js";
+import type { GlazingRow, HardwareRow, MatRow, PictureRow, ProductRow } from "./seed-data.js";
 
 /*
   Where the catalog routes get their data from.
@@ -12,6 +12,8 @@ export type CatalogSource = {
   listMats(): Promise<MatRow[]>;
   listGlazing(): Promise<GlazingRow[]>;
   listHardware(): Promise<HardwareRow[]>;
+  /** Pictures added by the admin. The website has its own paintings too. */
+  listPictures?(): Promise<PictureRow[]>;
 };
 
 /** Temporary source that reads the stub seed data in memory (until H2, #4). */

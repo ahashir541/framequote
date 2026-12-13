@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import QRCode from "qrcode";
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { CartLine } from "@/components/cart/CartLine";
 import { OrderPlaced, type PlacedOrder } from "@/components/cart/OrderPlaced";
 import { Button } from "@/components/ui/Button";
@@ -10,25 +10,10 @@ import { Input } from "@/components/ui/Input";
 import { useCart } from "@/lib/cart";
 import { ApiFetchError, apiFetch, type Breakdown } from "@/lib/client-api";
 import { formatPKR } from "@/lib/format";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 
 /** The API's answer when a price is not the one the buyer saw (status 409). */
 type PriceChanged = { totalPaisa: number; breakdowns: Breakdown[] };
-
-/** Shrinks a photo to 600 px wide JPEG so it fits in the order. */
-function shrink(file: File): Promise<string> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, 600 / img.width);
-      const c = document.createElement("canvas");
-      c.width = img.width * scale;
-      c.height = img.height * scale;
-      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      resolve(c.toDataURL("image/jpeg", 0.7));
-    };
-    img.src = URL.createObjectURL(file);
-  });
-}
 
 export default function CartPage() {
   const { items, totalPaisa, remove, updatePrices, clear } = useCart();
@@ -38,6 +23,17 @@ export default function CartPage() {
   const [error, setError] = useState<string>();
   const [oldTotal, setOldTotal] = useState<number>(); // set when the price changed and the buyer must confirm
   const [placed, setPlaced] = useState<PlacedOrder>();
+
+  async function pickPhoto(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    setPhoto(undefined);
+    setError(undefined);
+    try {
+      if (file) setPhoto(await shrinkPhoto(file, 600));
+    } catch (problem) {
+      setError((problem as Error).message);
+    }
+  }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -132,7 +128,7 @@ export default function CartPage() {
               </label>
               <label className="text-sm">
                 Hidden photo (optional):{" "}
-                <input type="file" accept="image/*" onChange={async (e) => e.target.files?.[0] && setPhoto(await shrink(e.target.files[0]))} />
+                <input type="file" accept="image/*" onChange={pickPhoto} />
               </label>
             </div>
           )}

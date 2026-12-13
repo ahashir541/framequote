@@ -298,9 +298,10 @@ export const productRows: ProductRow[] = [
   },
 ];
 
-export type MatRow = { id: string; name: string; hex: string; pricePerSqftPaisa: number; active: boolean };
+export type MatRow = { id: string; name: string; hex: string; pricePerSqftPaisa: number; active: boolean; photoUrl?: string };
 export type GlazingRow = { id: string; name: string; description: string; pricePerSqftPaisa: number; active: boolean };
 export type HardwareRow = { id: string; name: string; feePaisa: number; active: boolean };
+export type PictureRow = { id: string; name: string; photoUrl: string; active: boolean };
 
 export const matRows: MatRow[] = [
   { id: "mat-ivory", name: "Ivory", hex: "#f4efe3", pricePerSqftPaisa: 18000, active: true },
