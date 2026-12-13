@@ -22,4 +22,15 @@ The same tests also run automatically in `apps/api/test/acceptance.test.ts`.
 
 ## Live run
 
-Not done yet. The site is not deployed. Run all 5 tests again on the live URL before tagging `v1.0.0`.
+13 December 2026, on https://framequote-web.vercel.app. The website and API run on Vercel and orders are saved in Supabase.
+
+| # | Test | What happened | Result |
+|---|------|---------------|--------|
+| 1 | 30 × 42 in, mat, clear glass and wall hook, quantity 2 | Rs 11,136 each, Rs 22,272 total, the same as the local run. Width 0 and a negative width were refused with 400. | Pass |
+| 2 | Place an order, then look at it as admin | An order for Rs 4,782 was placed from the studio and cart. It was saved in Supabase as FQ-1001 with the same total, and the admin opened it and changed its stage. | Pass |
+| 3 | Admin changes the stage; the customer tracks it | The admin moved the order to "Printing" and the change was saved with its history. Tracking showed the order before this move. A wrong phone showed only "Order not found", and after 5 wrong tries it was blocked. | Partly done: we did not track again after the move |
+| 4 | Change a price rule after an order is placed | Not repeated, so that the live prices stay unchanged. The automatic test covers it. | Not run live |
+| 5 | Send an order with an edited price to the API | Both tries (an edited item price and an edited total) were rejected with 400. | Pass |
+
+Tests 1 and 5 were done with requests to the live API, tests 2 and 3 mostly on the pages.
+The test order was deleted afterwards.
