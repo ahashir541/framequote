@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { FrameGallery } from "@/components/catalog/FrameGallery";
 import { SizePicker } from "@/components/catalog/SizePicker";
 import { Badge } from "@/components/ui/Badge";
+import { getProduct } from "@/lib/api";
 import { mmToInchesLabel } from "@/lib/format";
-import { getFrameBySlug, mockCatalog } from "@/lib/mock-catalog";
 
 const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -14,20 +14,15 @@ type FramePageProps = {
   params: Promise<{ slug: string }>;
 };
 
-// Build one page per frame ahead of time, so they load instantly.
-export function generateStaticParams() {
-  return mockCatalog.map((frame) => ({ slug: frame.slug }));
-}
-
 export async function generateMetadata({ params }: FramePageProps): Promise<Metadata> {
-  const frame = getFrameBySlug((await params).slug);
+  const frame = await getProduct((await params).slug);
   if (!frame) return { title: "Frame not found · FrameQuote" };
   return { title: `${frame.name} frame · FrameQuote`, description: frame.description };
 }
 
-// /frames/<slug>: one frame with its gallery, specs, sizes and quantity prices.
+// /frames/<slug>: one frame from the API with its gallery, specs, sizes and quantity prices.
 export default async function FramePage({ params }: FramePageProps) {
-  const frame = getFrameBySlug((await params).slug);
+  const frame = await getProduct((await params).slug);
   if (!frame) notFound(); // shows the 404 page for an unknown slug
 
   const specs = [
