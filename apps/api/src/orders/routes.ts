@@ -124,6 +124,7 @@ export function ordersRouter(load: LoadPricingData, store: OrderStore, webOrigin
     order.pausedAt = to === "on_hold" ? order.status : undefined;
     order.history.push({ from: order.status, to, note, at: new Date().toISOString() });
     order.status = to;
+    store.save();
     res.json({ ...order, whatsappUrl: statusMessageLink(order, webOrigin) });
   });
 
