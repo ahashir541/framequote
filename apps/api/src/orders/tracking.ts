@@ -40,7 +40,7 @@ export function trackingRouter(store: OrderStore) {
   });
 
   // POST, not GET, so the phone number is never saved in browser history or server logs.
-  router.post("/track", limiter, (req, res) => {
+  router.post("/track", limiter, async (req, res) => {
     const parsed = TrackRequest.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: "Invalid request", issues: parsed.error.issues });
@@ -48,7 +48,7 @@ export function trackingRouter(store: OrderStore) {
     }
 
     const { code, phone } = parsed.data;
-    const order = store.get(code);
+    const order = await store.get(code);
     // Same answer for a wrong code and a wrong phone, so nobody learns which codes exist.
     if (!order || order.phone !== phone) {
       res.status(404).json({ error: "Order not found" });

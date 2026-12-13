@@ -4,7 +4,9 @@ import helmet from "helmet";
 import { createCatalogRouter } from "./catalog/routes.js";
 import { type LoadPricingData, loadFromCatalog, loadFromSupabase } from "./pricing-data.js";
 import { ordersRouter } from "./orders/routes.js";
-import { OrderStore } from "./orders/store.js";
+import { MemoryOrderStore } from "./orders/memory-store.js";
+import type { OrderStore } from "./orders/store.js";
+import { SupabaseOrderStore, supabaseCaller } from "./orders/supabase-store.js";
 import { trackingRouter } from "./orders/tracking.js";
 import { pricingRouter } from "./routes/pricing.js";
 import { seedCatalogSource, type CatalogSource } from "./catalog/source.js";
@@ -18,8 +20,16 @@ type AppOptions = {
   orders?: OrderStore;
 };
 
+/** Saves orders in Supabase when it is set up in .env, otherwise in memory (or in ORDERS_FILE). */
+function defaultOrderStore(): OrderStore {
+  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ORDERS_FILE } = process.env;
+  if (!SUPABASE_URL) return new MemoryOrderStore(ORDERS_FILE);
+  if (!SUPABASE_SERVICE_ROLE_KEY) throw new Error("SUPABASE_URL is set but SUPABASE_SERVICE_ROLE_KEY is missing");
+  return new SupabaseOrderStore(supabaseCaller(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY));
+}
+
 // Builds the Express app without starting it, so tests can call it directly.
-export function createApp({ catalogSource = seedCatalogSource, loadPricing = process.env.SUPABASE_URL ? loadFromSupabase : loadFromCatalog(catalogSource), orders = new OrderStore(process.env.ORDERS_FILE) }: AppOptions = {}) {
+export function createApp({ catalogSource = seedCatalogSource, loadPricing = process.env.SUPABASE_URL ? loadFromSupabase : loadFromCatalog(catalogSource), orders = defaultOrderStore() }: AppOptions = {}) {
   const app = express();
 
   // Behind a host's proxy every visitor seems to have the proxy's IP address, which would break the

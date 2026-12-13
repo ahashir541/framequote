@@ -2,7 +2,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { seedCatalogSource } from "../src/catalog/source.js";
-import { OrderStore } from "../src/orders/store.js";
+import { MemoryOrderStore } from "../src/orders/memory-store.js";
 import { loadFromCatalog, type LoadPricingData } from "../src/pricing-data.js";
 
 /*
@@ -40,7 +40,7 @@ beforeEach(() => {
     if (!data || minPricePaisa === undefined) return data;
     return { ...data, rules: { ...data.rules, minPricePaisa } };
   };
-  app = createApp({ loadPricing, orders: new OrderStore() });
+  app = createApp({ loadPricing, orders: new MemoryOrderStore() });
 });
 
 const quote = (body: object) => request(app).post("/api/v1/pricing/quote").send(body);
