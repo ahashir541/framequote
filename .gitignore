@@ -15,3 +15,6 @@ coverage/
 .turbo/
 supabase/.temp/
 apps/api/data/
+.vercel
+# Built by "npm run build:vercel"
+apps/api/index.cjs
