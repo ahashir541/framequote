@@ -2,15 +2,23 @@ import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
 import { createCatalogRouter } from "./catalog/routes.js";
+import { type LoadPricingData, loadFromCatalog, loadFromSupabase } from "./pricing-data.js";
+import { ordersRouter } from "./orders/routes.js";
+import { OrderStore } from "./orders/store.js";
+import { pricingRouter } from "./routes/pricing.js";
 import { seedCatalogSource, type CatalogSource } from "./catalog/source.js";
 
 type AppOptions = {
   /** Where catalog data comes from. Tests pass a fake; by default the stub seed data. */
   catalogSource?: CatalogSource;
+  /** Loads materials and rules for a quote. */
+  loadPricing?: LoadPricingData;
+  /** Where orders are kept. Tests pass a fresh one. */
+  orders?: OrderStore;
 };
 
 // Builds the Express app without starting it, so tests can call it directly.
-export function createApp({ catalogSource = seedCatalogSource }: AppOptions = {}) {
+export function createApp({ catalogSource = seedCatalogSource, loadPricing = process.env.SUPABASE_URL ? loadFromSupabase : loadFromCatalog(catalogSource), orders = new OrderStore() }: AppOptions = {}) {
   const app = express();
 
   app.use(helmet());
@@ -22,6 +30,8 @@ export function createApp({ catalogSource = seedCatalogSource }: AppOptions = {}
   });
 
   app.use("/api/v1", createCatalogRouter(catalogSource));
+  app.use("/api/v1/pricing", pricingRouter(loadPricing));
+  app.use("/api/v1", ordersRouter(loadPricing, orders, process.env.WEB_ORIGIN ?? "http://localhost:3000"));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });
