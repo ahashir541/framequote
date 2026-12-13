@@ -18,7 +18,7 @@ type AppOptions = {
 };
 
 // Builds the Express app without starting it, so tests can call it directly.
-export function createApp({ catalogSource = seedCatalogSource, loadPricing = process.env.SUPABASE_URL ? loadFromSupabase : loadFromCatalog(catalogSource), orders = new OrderStore() }: AppOptions = {}) {
+export function createApp({ catalogSource = seedCatalogSource, loadPricing = process.env.SUPABASE_URL ? loadFromSupabase : loadFromCatalog(catalogSource), orders = new OrderStore(process.env.ORDERS_FILE) }: AppOptions = {}) {
   const app = express();
 
   app.use(helmet());

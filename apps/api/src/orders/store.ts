@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import type { Breakdown } from "@framequote/pricing";
 import type { OrderStage } from "@framequote/types";
 
@@ -32,6 +34,21 @@ export class OrderStore {
   private orders = new Map<string, Order>();
   private nextCode = 1001;
 
+  // With a file path, orders survive restarts (ORDERS_FILE env in production).
+  constructor(private file?: string) {
+    if (file && existsSync(file)) {
+      const saved = JSON.parse(readFileSync(file, "utf8")) as Order[];
+      for (const o of saved) this.orders.set(o.code, o);
+      this.nextCode = 1001 + saved.length;
+    }
+  }
+
+  save(): void {
+    if (!this.file) return;
+    mkdirSync(dirname(this.file), { recursive: true });
+    writeFileSync(this.file, JSON.stringify([...this.orders.values()]));
+  }
+
   create(data: Omit<Order, "code" | "status" | "history" | "createdAt">): Order {
     const now = new Date().toISOString();
     const order: Order = {
@@ -42,6 +59,7 @@ export class OrderStore {
       createdAt: now,
     };
     this.orders.set(order.code, order);
+    this.save();
     return order;
   }
 
