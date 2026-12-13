@@ -14,3 +14,7 @@ services:
         sync: false
       - key: WEB_ORIGIN
         sync: false
+      - key: PORT
+        value: "4000" # the port the Docker image listens on
+      - key: TRUST_PROXY
+        value: "1" # Render's proxy is in front of the API; see DEPLOY.md to check it
