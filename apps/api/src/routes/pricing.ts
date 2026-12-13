@@ -4,6 +4,9 @@ import { PricingError, price } from "@framequote/pricing";
 import type { LoadPricingData } from "../pricing-data.js";
 import { createQuoteToken } from "../quote-token.js";
 
+// 4 to 60 inches, in millimetres (the studio shows the same limits).
+const Side = z.number().min(101).max(1524);
+
 // Strict: any extra field (like "price") is rejected with 400.
 export const QuoteRequest = z
   .object({
@@ -11,8 +14,8 @@ export const QuoteRequest = z
     matSku: z.string().min(1).optional(),
     glazingSku: z.string().min(1).optional(),
     hardwareSku: z.string().min(1).optional(),
-    widthMm: z.number().positive().max(3000),
-    heightMm: z.number().positive().max(3000),
+    widthMm: Side,
+    heightMm: Side,
     matBorderMm: z.number().min(0).max(200).default(0),
     matLayers: z.number().int().min(0).max(2).default(0),
     qty: z.number().int().min(1).max(1000),
