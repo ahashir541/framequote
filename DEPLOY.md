@@ -36,5 +36,20 @@ Do this after the code is merged to `main`.
 **Cost:** this setup uses the free plan on Render. Orders are safe in Supabase when the API restarts.
 A free Render service goes to sleep when nobody uses it, so the first visit can be slow.
 
+## Option C: cloud without Render (Supabase + Vercel)
+This is what our live site uses: two Vercel projects from this one repo.
+
+| Vercel project | Root directory | Environment variables |
+|---|---|---|
+| `framequote-api` | `apps/api` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `QUOTE_TOKEN_SECRET`, `ADMIN_KEY`, `WEB_ORIGIN` (the web URL, no `/` at the end), `TRUST_PROXY=1` |
+| `framequote-web` | `apps/web` | `NEXT_PUBLIC_API_URL` (the API URL), `NEXT_PUBLIC_SITE_URL` (the web URL) |
+
+1. Set up the database as in step 1 of option B.
+2. Deploy the API first, then the web app, because the web app needs the API URL when it is built.
+3. After you change an environment variable, deploy that project again. Old deployments keep the old value.
+
+The tracking limit counts wrong tries in memory. Vercel can run several copies of the API, and each copy
+counts on its own, so the limit is less strict there than on one Render server.
+
 ## Every new shop
 Change `ADMIN_KEY`, the shop WhatsApp number and the catalog seed in `apps/api/src/catalog`.
