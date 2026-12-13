@@ -13,6 +13,7 @@ export type Item = {
   active: boolean;
   pricePaisa?: number;
   photoUrl?: string;
+  stripUrl?: string | null; // a strip of the real wood, for the preview. null removes it.
   hex?: string;
   description?: string;
   faceWidthMm?: number;
@@ -72,6 +73,7 @@ function newFrame(item: SavedItem): ProductRow {
     addedOn: item.addedOn ?? new Date().toISOString().slice(0, 10),
     active: item.active!,
     photoUrl: item.photoUrl,
+    stripUrl: item.stripUrl ?? undefined,
   };
 }
 
@@ -102,7 +104,8 @@ export function withSavedItems(
           source.listProducts(),
           (row, item) => {
             const { name, description, style, material, colour, finish, faceWidthMm, depthMm, active, photoUrl, hex } = item;
-            const next = withChanges(row, { name, description, style, material, colour, finish, faceWidthMm, depthMm, active, photoUrl });
+            const stripUrl = item.stripUrl ?? undefined;
+            const next = withChanges(row, { name, description, style, material, colour, finish, faceWidthMm, depthMm, active, photoUrl, stripUrl });
             if (hex && hex !== row.swatch.base) next.swatch = swatchFor(hex);
             if (item.pricePaisa === undefined || item.pricePaisa === row.pricePerFtPaisa) return next;
             // The ready-made sizes are priced from the same per-foot price.

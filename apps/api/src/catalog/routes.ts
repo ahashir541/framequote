@@ -76,7 +76,7 @@ export function createCatalogRouter(source: CatalogSource): Router {
     const body: StudioMaterialsResponse = {
       mouldings: products
         .filter((product) => product.active)
-        .map(({ id, name, colour, faceWidthMm, pricePerFtPaisa, swatch, photoUrl }) => ({
+        .map(({ id, name, colour, faceWidthMm, pricePerFtPaisa, swatch, photoUrl, stripUrl }) => ({
           id,
           name,
           colour,
@@ -84,6 +84,7 @@ export function createCatalogRouter(source: CatalogSource): Router {
           pricePerFtPaisa,
           swatch,
           photoUrl,
+          stripUrl,
         })),
       mats: mats.filter((mat) => mat.active).map(({ id, name, hex, pricePerSqftPaisa, photoUrl }) => ({ id, name, hex, pricePerSqftPaisa, photoUrl })),
       glazing: glazing

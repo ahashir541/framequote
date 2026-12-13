@@ -1,8 +1,10 @@
 import { artBackground } from "@/lib/artworks";
 import type { CSSProperties } from "react";
+import { WoodSides } from "./WoodSides";
 
 export type FrameLook = {
   swatch: { light: string; base: string; dark: string };
+  stripUrl?: string; // a strip of the real wood. Without it the frame is drawn in the swatch colours.
   faceWidthMm: number;
   matHex?: string;
   matBorderMm: number;
@@ -55,6 +57,7 @@ export function FramedArt({ look, style, className }: { look: FrameLook; style?:
           boxSizing: "border-box",
         }}
       />
+      {look.stripUrl && <WoodSides stripUrl={look.stripUrl} width="100cqw" height="100cqh" face={`${(look.faceWidthMm / h) * 100}cqh`} />}
       <div
         style={{
           position: "absolute",
