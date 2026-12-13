@@ -28,10 +28,18 @@ const nastaliq = Noto_Nastaliq_Urdu({
   preload: false,
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: "FrameQuote",
-  description: "Custom frame price calculator and order tracker",
+  metadataBase: new URL(siteUrl),
+  title: { default: "FrameQuote | Custom frames made in Pakistan", template: "%s | FrameQuote" },
+  description: "Design your custom photo frame, see the exact price instantly, order with cash on delivery and track it to your door.",
+  keywords: ["custom frames", "photo frame Pakistan", "frame price calculator", "picture framing Karachi"],
+  manifest: "/manifest.webmanifest",
+  openGraph: { type: "website", siteName: "FrameQuote", locale: "en_PK", title: "FrameQuote | Custom frames made in Pakistan", description: "Design your frame, see the price, track your order." },
 };
+
+export const viewport = { themeColor: "#7a4a2a" };
 
 export default function RootLayout({
   children,

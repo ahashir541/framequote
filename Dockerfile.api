@@ -1,0 +1,15 @@
+# FrameQuote API: Express + pricing engine
+FROM node:20-alpine
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY packages/pricing/package.json packages/pricing/
+COPY packages/types/package.json packages/types/
+RUN npm ci --workspace apps/api --include-workspace-root
+COPY packages packages
+COPY apps/api apps/api
+ENV NODE_ENV=production ORDERS_FILE=/data/orders.json API_PORT=4000
+VOLUME /data
+EXPOSE 4000
+CMD ["npm", "start", "-w", "apps/api"]
