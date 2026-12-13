@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { FrameProduct, ProductListResponse, StudioMaterialsResponse } from "@framequote/types";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
@@ -137,5 +138,21 @@ describe("when the data source fails", () => {
 
     expect(res.status).toBe(500);
     expect(res.text).not.toContain("password");
+  });
+});
+
+describe("quantity discounts", () => {
+  it("are the same as the retail tiers in supabase/seed.sql", () => {
+    const sql = readFileSync(new URL("../../../supabase/seed.sql", import.meta.url), "utf8");
+    // Finds rows like ('retail', null, 5, 5) and reads the last two numbers.
+    const tiers = [...sql.matchAll(/\('retail', null, (\d+), (\d+)\)/g)].map((row) => ({
+      minQty: Number(row[1]),
+      discountPercent: Number(row[2]),
+    }));
+
+    expect(tiers.length).toBeGreaterThan(0);
+    for (const row of productRows) {
+      expect(row.quantityBreaks).toEqual([{ minQty: 1, discountPercent: 0 }, ...tiers]);
+    }
   });
 });
