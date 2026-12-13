@@ -5,11 +5,27 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { apiFetch } from "@/lib/client-api";
 import { shrinkPhoto } from "@/lib/shrink-photo";
-import { AddItemForm } from "./AddItemForm";
 import { ChargesForm } from "./ChargesForm";
+import { ItemForm } from "./ItemForm";
 
 export type ItemKind = "frame" | "mat" | "glass" | "hanging" | "picture";
-export type Item = { kind: ItemKind; sku: string; name: string; active: boolean; pricePaisa?: number; photoUrl?: string; hex?: string };
+export type Item = {
+  kind: ItemKind;
+  sku: string;
+  name: string;
+  active: boolean;
+  pricePaisa?: number;
+  photoUrl?: string;
+  hex?: string;
+  description?: string;
+  // Only frames have these.
+  faceWidthMm?: number;
+  depthMm?: number;
+  material?: string;
+  colour?: string;
+  style?: string;
+  finish?: string;
+};
 export type Section = { kind: ItemKind; title: string; one: string; unit?: string; photo: boolean };
 
 export const PHOTO_SIDE = 1000;
@@ -46,7 +62,7 @@ export function MaterialsTab({ adminKey }: { adminKey: string }) {
           return (
             <section key={section.kind} className="rounded-card border border-border bg-surface p-5">
               <h2 className="font-display text-xl">{section.title}</h2>
-              <AddItemForm section={section} adminKey={adminKey} onAdded={load} />
+              <AddItem section={section} adminKey={adminKey} onAdded={load} />
               {section.kind === "picture" && <p className="mt-2 text-sm text-muted">The website&apos;s own paintings are always shown too.</p>}
               <ul className="mt-2 divide-y divide-border">
                 {rows.map((item) => (
@@ -62,10 +78,32 @@ export function MaterialsTab({ adminKey }: { adminKey: string }) {
   );
 }
 
+/** The "Add" button of a section. It opens the form. */
+function AddItem({ section, adminKey, onAdded }: { section: Section; adminKey: string; onAdded: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [added, setAdded] = useState<string>();
+
+  if (open) {
+    const done = (item: Item) => {
+      setOpen(false);
+      setAdded(item.name);
+      onAdded();
+    };
+    return <ItemForm section={section} adminKey={adminKey} onSaved={done} onCancel={() => setOpen(false)} />;
+  }
+  return (
+    <div className="mt-2">
+      <Button size="sm" variant="secondary" onClick={() => { setOpen(true); setAdded(undefined); }}>+ Add {section.one}</Button>
+      {added && <p role="status" className="mt-2 text-sm text-success">{added} added. Customers can choose it now.</p>}
+    </div>
+  );
+}
+
 function ItemLine({ item: first, section, adminKey }: { item: Item; section: Section; adminKey: string }) {
   const [item, setItem] = useState(first);
   const [rupees, setRupees] = useState(String((first.pricePaisa ?? 0) / 100));
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
 
   async function change(changes: () => Promise<object> | object, done: string) {
@@ -118,6 +156,9 @@ function ItemLine({ item: first, section, adminKey }: { item: Item; section: Sec
         )}
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-4 text-sm">
+        <button type="button" aria-expanded={editing} className="min-h-8 underline" onClick={() => { setEditing(!editing); setMessage(undefined); }}>
+          Edit<span className="sr-only"> {item.name}</span>
+        </button>
         <button type="button" disabled={busy} className="min-h-8 underline" onClick={() => change(() => ({ active: !item.active }), item.active ? "Hidden from customers" : "Customers can see it again")}>
           {item.active ? "Hide" : "Show"}<span className="sr-only"> {item.name}</span>
         </button>
@@ -139,6 +180,15 @@ function ItemLine({ item: first, section, adminKey }: { item: Item; section: Sec
         )}
         {message && <span role="status" className={message.ok ? "text-success" : "text-danger"}>{message.text}</span>}
       </div>
+      {editing && (
+        <ItemForm
+          section={section}
+          adminKey={adminKey}
+          item={item}
+          onSaved={(saved) => { setItem(saved); setEditing(false); setMessage({ ok: true, text: "Details saved" }); }}
+          onCancel={() => setEditing(false)}
+        />
+      )}
     </li>
   );
 }

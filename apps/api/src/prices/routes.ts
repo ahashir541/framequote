@@ -18,30 +18,47 @@ const Name = z
   .max(40, "The name is too long")
   .regex(/[a-z0-9]/i, "The name needs English letters or numbers");
 const Hex = z.string().regex(/^#[0-9a-f]{6}$/i, "Choose a colour").toLowerCase();
-const Description = z.string().trim().max(300, "The description is too long").default("");
+const Description = z.string().trim().max(300, "The description is too long");
+const WIDTH_MESSAGE = "The width must be 5 to 150 mm";
+const DEPTH_MESSAGE = "The depth must be 5 to 100 mm";
 
-const NewItem = z.discriminatedUnion("kind", [
-  z.strictObject({
-    kind: z.literal("frame"),
+/** What describes each kind of item. The same fields are used to add an item and to correct it later. */
+const DETAILS = {
+  frame: {
     name: Name,
-    pricePaisa: Paisa,
     hex: Hex,
-    faceWidthMm: z.number().int().min(5, "The width must be 5 to 150 mm").max(150, "The width must be 5 to 150 mm"),
-    depthMm: z.number().int().min(5, "The depth must be 5 to 100 mm").max(100, "The depth must be 5 to 100 mm"),
+    faceWidthMm: z.number().int().min(5, WIDTH_MESSAGE).max(150, WIDTH_MESSAGE),
+    depthMm: z.number().int().min(5, DEPTH_MESSAGE).max(100, DEPTH_MESSAGE),
     material: z.enum(MATERIALS),
     colour: z.enum(COLOURS),
     style: z.enum(STYLES),
     finish: z.string().trim().min(2, "Write the finish, for example Matte black").max(60),
     description: Description,
-    photo: PhotoInput.optional(),
-  }),
-  z.strictObject({ kind: z.literal("mat"), name: Name, pricePaisa: Paisa, hex: Hex, photo: PhotoInput.optional() }),
-  z.strictObject({ kind: z.literal("glass"), name: Name, pricePaisa: Paisa, description: Description }),
-  z.strictObject({ kind: z.literal("hanging"), name: Name, pricePaisa: Paisa }),
-  z.strictObject({ kind: z.literal("picture"), name: Name, photo: PhotoInput }),
+  },
+  mat: { name: Name, hex: Hex },
+  glass: { name: Name, description: Description },
+  hanging: { name: Name },
+  picture: { name: Name },
+};
+
+const NewItem = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("frame"), ...DETAILS.frame, description: Description.default(""), pricePaisa: Paisa, photo: PhotoInput.optional() }),
+  z.strictObject({ kind: z.literal("mat"), ...DETAILS.mat, pricePaisa: Paisa, photo: PhotoInput.optional() }),
+  z.strictObject({ kind: z.literal("glass"), ...DETAILS.glass, description: Description.default(""), pricePaisa: Paisa }),
+  z.strictObject({ kind: z.literal("hanging"), ...DETAILS.hanging, pricePaisa: Paisa }),
+  z.strictObject({ kind: z.literal("picture"), ...DETAILS.picture, photo: PhotoInput }),
 ]);
 
-const Changes = z.strictObject({ pricePaisa: Paisa.optional(), active: z.boolean().optional(), photo: PhotoInput.optional() });
+// Any of the fields can be changed, one or many at a time.
+const changesTo = <T extends z.ZodRawShape>(details: T) =>
+  z.strictObject({ ...details, pricePaisa: Paisa, active: z.boolean(), photo: PhotoInput }).partial();
+const CHANGES = {
+  frame: changesTo(DETAILS.frame),
+  mat: changesTo(DETAILS.mat),
+  glass: changesTo(DETAILS.glass),
+  hanging: changesTo(DETAILS.hanging),
+  picture: changesTo(DETAILS.picture),
+};
 
 const NewCharges = z.strictObject({
   minPricePaisa: Paisa,
@@ -56,6 +73,13 @@ const HAS_PHOTO = ["frame", "mat", "picture"];
 const makeSku = (kind: Item["kind"], name: string) =>
   `${SKU_START[kind]}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 
+/** True if an item already has this name, or had it when it was added. */
+const isTaken = (items: Item[], kind: Item["kind"], name: string) => {
+  const sku = makeSku(kind, name);
+  return sku === "glz-none" || items.some((item) => item.sku === sku || (item.kind === kind && makeSku(kind, item.name) === sku));
+};
+const NAME_TAKEN = "There is already an item with this name";
+
 const sendInvalid = (res: Response, error: z.ZodError) => res.status(400).json({ error: error.issues[0].message });
 
 /** Everything the admin can manage, hidden items too. "No glazing" is left out: it always costs nothing. */
@@ -68,11 +92,26 @@ async function listItems(catalog: CatalogSource): Promise<Item[]> {
     catalog.listPictures?.() ?? [],
   ]);
   return [
-    ...frames.map((r) => ({ kind: "frame" as const, sku: r.id, name: r.name, active: r.active, pricePaisa: r.pricePerFtPaisa, photoUrl: r.photoUrl, hex: r.swatch.base })),
+    ...frames.map(({ id, name, active, pricePerFtPaisa, photoUrl, swatch, description, style, material, colour, finish, faceWidthMm, depthMm }) => ({
+      kind: "frame" as const,
+      sku: id,
+      name,
+      active,
+      pricePaisa: pricePerFtPaisa,
+      photoUrl,
+      hex: swatch.base,
+      description,
+      style,
+      material,
+      colour,
+      finish,
+      faceWidthMm,
+      depthMm,
+    })),
     ...mats.map((r) => ({ kind: "mat" as const, sku: r.id, name: r.name, active: r.active, pricePaisa: r.pricePerSqftPaisa, photoUrl: r.photoUrl, hex: r.hex })),
     ...glass
       .filter((r) => r.id !== "glz-none")
-      .map((r) => ({ kind: "glass" as const, sku: r.id, name: r.name, active: r.active, pricePaisa: r.pricePerSqftPaisa })),
+      .map((r) => ({ kind: "glass" as const, sku: r.id, name: r.name, active: r.active, pricePaisa: r.pricePerSqftPaisa, description: r.description })),
     ...hanging.map((r) => ({ kind: "hanging" as const, sku: r.id, name: r.name, active: r.active, pricePaisa: r.feePaisa })),
     ...pictures.map((r) => ({ kind: "picture" as const, sku: r.id, name: r.name, active: r.active, photoUrl: r.photoUrl })),
   ];
@@ -91,11 +130,10 @@ export function pricesRouter(catalog: CatalogSource, store: PriceStore) {
 
     const { photo, ...details } = { photo: undefined, ...body.data };
     const sku = makeSku(details.kind, details.name);
-    const taken = () => res.status(409).json({ error: "There is already an item with this name" });
-    if (sku === "glz-none" || (await listItems(catalog)).some((item) => item.sku === sku)) return taken();
+    if (isTaken(await listItems(catalog), details.kind, details.name)) return res.status(409).json({ error: NAME_TAKEN });
 
     const item: Item = { ...details, sku, active: true, photoUrl: photo && (await store.savePhoto(sku, photo)) };
-    if (!(await store.add(item))) return taken();
+    if (!(await store.add(item))) return res.status(409).json({ error: NAME_TAKEN });
     res.status(201).json(item);
   });
 
@@ -104,21 +142,21 @@ export function pricesRouter(catalog: CatalogSource, store: PriceStore) {
     const item = items.find((i) => i.sku === req.params.sku);
     if (!item) return res.status(404).json({ error: "Item not found" });
 
-    const body = Changes.safeParse(req.body);
+    const body = CHANGES[item.kind].safeParse(req.body);
     if (!body.success) return sendInvalid(res, body.error);
-    const { pricePaisa, active, photo } = body.data;
-    if (pricePaisa === undefined && active === undefined && !photo) return res.status(400).json({ error: "Nothing to change" });
+    const { photo, ...fields } = body.data;
+    const { name, pricePaisa, active } = fields;
+    if (Object.keys(body.data).length === 0) return res.status(400).json({ error: "Nothing to change" });
     if (pricePaisa !== undefined && item.kind === "picture") return res.status(400).json({ error: "Pictures have no price" });
     if (photo && !HAS_PHOTO.includes(item.kind)) return res.status(400).json({ error: "This item has no photo" });
+    // The SKU never changes, because old orders use it. Only the name that people see does.
+    const others = items.filter((i) => i !== item);
+    if (name !== undefined && name !== item.name && isTaken(others, item.kind, name)) return res.status(409).json({ error: NAME_TAKEN });
     // The studio cannot work without a frame.
     const isLastFrame = item.kind === "frame" && item.active && items.filter((i) => i.kind === "frame" && i.active).length === 1;
     if (active === false && isLastFrame) return res.status(400).json({ error: "Keep at least one frame on sale" });
 
-    const changes = {
-      ...(pricePaisa !== undefined && { pricePaisa }),
-      ...(active !== undefined && { active }),
-      ...(photo && { photoUrl: await store.savePhoto(item.sku, photo) }),
-    };
+    const changes = { ...fields, ...(photo && { photoUrl: await store.savePhoto(item.sku, photo) }) };
     if (!(await store.change(item.kind, item.sku, changes))) return res.status(404).json({ error: "Item not found" });
     res.json({ ...item, ...changes });
   });

@@ -37,15 +37,22 @@ function shade(hex: string, amount: number): string {
   return `#${part(1)}${part(3)}${part(5)}`;
 }
 
+/** Puts the saved values over a row. Fields with no saved value stay as they are. */
+const withChanges = <T extends object>(row: T, changes: Partial<T>): T => ({
+  ...row,
+  ...Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined)),
+});
+
 const sizesFor = (pricePerFtPaisa: number) =>
   STANDARD_SIZES.map((size) => {
     const pricePaisa = retailPaisa(size, pricePerFtPaisa);
     return { ...size, pricePaisa, wholesalePricePaisa: pricePaisa * 0.8 };
   });
 
+const swatchFor = (hex: string) => ({ light: shade(hex, 0.3), base: hex, dark: shade(hex, -0.45) });
+
 /** Turns a frame the admin added into a catalog row. */
 function newFrame(item: SavedItem): ProductRow {
-  const hex = item.hex ?? "#888888";
   return {
     id: item.sku,
     slug: item.sku.replace(/^mld-/, ""),
@@ -57,7 +64,7 @@ function newFrame(item: SavedItem): ProductRow {
     finish: item.finish ?? "",
     faceWidthMm: item.faceWidthMm!,
     depthMm: item.depthMm!,
-    swatch: { light: shade(hex, 0.3), base: hex, dark: shade(hex, -0.45) },
+    swatch: swatchFor(item.hex ?? "#888888"),
     pricePerFtPaisa: item.pricePaisa!,
     sizes: sizesFor(item.pricePaisa!),
     quantityBreaks: [],
@@ -94,7 +101,9 @@ export function withSavedItems(
           "frame",
           source.listProducts(),
           (row, item) => {
-            const next = { ...row, active: item.active ?? row.active, photoUrl: item.photoUrl };
+            const { name, description, style, material, colour, finish, faceWidthMm, depthMm, active, photoUrl, hex } = item;
+            const next = withChanges(row, { name, description, style, material, colour, finish, faceWidthMm, depthMm, active, photoUrl });
+            if (hex && hex !== row.swatch.base) next.swatch = swatchFor(hex);
             if (item.pricePaisa === undefined || item.pricePaisa === row.pricePerFtPaisa) return next;
             // The ready-made sizes are priced from the same per-foot price.
             const sizes = row.sizes.map((size) => {
@@ -114,21 +123,21 @@ export function withSavedItems(
       merge(
         "mat",
         source.listMats(),
-        (row, item) => ({ ...row, active: item.active ?? row.active, pricePerSqftPaisa: item.pricePaisa ?? row.pricePerSqftPaisa, photoUrl: item.photoUrl }),
+        (row, { name, hex, active, pricePaisa, photoUrl }) => withChanges(row, { name, hex, active, pricePerSqftPaisa: pricePaisa, photoUrl }),
         (item) => ({ id: item.sku, name: item.name!, hex: item.hex ?? "#ffffff", pricePerSqftPaisa: item.pricePaisa!, active: item.active!, photoUrl: item.photoUrl }),
       ),
     listGlazing: () =>
       merge(
         "glass",
         source.listGlazing(),
-        (row, item) => ({ ...row, active: item.active ?? row.active, pricePerSqftPaisa: item.pricePaisa ?? row.pricePerSqftPaisa }),
+        (row, { name, description, active, pricePaisa }) => withChanges(row, { name, description, active, pricePerSqftPaisa: pricePaisa }),
         (item) => ({ id: item.sku, name: item.name!, description: item.description ?? "", pricePerSqftPaisa: item.pricePaisa!, active: item.active! }),
       ),
     listHardware: () =>
       merge(
         "hanging",
         source.listHardware(),
-        (row, item) => ({ ...row, active: item.active ?? row.active, feePaisa: item.pricePaisa ?? row.feePaisa }),
+        (row, { name, active, pricePaisa }) => withChanges(row, { name, active, feePaisa: pricePaisa }),
         (item) => ({ id: item.sku, name: item.name!, feePaisa: item.pricePaisa!, active: item.active! }),
       ),
     async listPictures() {

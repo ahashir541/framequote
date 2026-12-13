@@ -116,19 +116,23 @@ export default function AdminPage() {
       )}
       {orders?.length === 0 && <p className="mt-6 text-muted">No orders yet.</p>}
       <div className="mt-6 overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="w-full min-w-3xl text-left text-sm [&_td]:py-3 [&_td]:pr-4 [&_th]:pr-4">
           <thead className="border-b border-border text-muted">
             <tr><th className="py-2">Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Move to</th></tr>
           </thead>
           <tbody>
             {orders?.map((o) => (
               <tr key={o.code} className="border-b border-border align-top">
-                <td className="py-3 font-medium">{o.code}{o.gift && " 🎁"}</td>
-                <td>{o.customerName}<br /><span className="text-muted">{o.phone}, {o.city}</span></td>
+                <td className="font-medium whitespace-nowrap">{o.code}{o.gift && " 🎁"}</td>
+                <td className="max-w-64">
+                  {o.customerName}<br />
+                  <span className="text-muted">{o.phone}</span>
+                  <address className="not-italic break-words">{o.address}, {o.city}</address>
+                </td>
                 <td>{o.items.map((i) => `${i.breakdown.qty} × ${i.label}`).join(", ")}</td>
                 <td>{formatPKR(o.totalPaisa)}</td>
                 <td>{STAGE_LABELS[o.status]}</td>
-                <td className="flex flex-wrap gap-2 py-3">
+                <td className="flex flex-wrap gap-2">
                   {nextStages(o.status).map((s) => (
                     <Button key={s} size="sm" variant={s === "cancelled" ? "ghost" : "secondary"} onClick={() => move(o, s)}>
                       {STAGE_LABELS[s]}
