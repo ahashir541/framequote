@@ -13,6 +13,7 @@ import { FramedArt, type FrameLook } from "./FramedArt";
 import { WallPreview } from "./WallPreview";
 
 const IN = 25.4;
+const MAX_IN = 60;
 
 export function Studio() {
   const params = useSearchParams();
@@ -23,8 +24,9 @@ export function Studio() {
   const [art, setArt] = useState<string>();
   const [added, setAdded] = useState(false);
 
-  const [widthIn, setWidthIn] = useState(16);
-  const [heightIn, setHeightIn] = useState(20);
+  const size = /^(\d{1,2})x(\d{1,2})$/.exec(params.get("size") ?? "");
+  const [widthIn, setWidthIn] = useState(size ? Number(size[1]) : 16);
+  const [heightIn, setHeightIn] = useState(size ? Number(size[2]) : 20);
   const [moulding, setMoulding] = useState("");
   const [mat, setMat] = useState(params.get("mat") ?? "");
   const [borderIn, setBorderIn] = useState(2);
@@ -40,7 +42,10 @@ export function Studio() {
       .then((m) => {
         setMaterials(m);
         const colour = params.get("colour");
-        setMoulding(m.mouldings.find((x) => x.colour === colour)?.id ?? m.mouldings[0]?.id ?? "");
+        const wanted = params.get("moulding");
+        setMoulding(
+          m.mouldings.find((x) => x.id === wanted)?.id ?? m.mouldings.find((x) => x.colour === colour)?.id ?? m.mouldings[0]?.id ?? "",
+        );
         setGlazing((v) => v || m.glazing[0]?.id || "");
         setHardware(m.hardware[0]?.id ?? "");
       })
@@ -68,23 +73,31 @@ export function Studio() {
   // Ask the server for the price 300 ms after the last change. The server is the only one who prices.
   useEffect(() => {
     if (!request) return;
-    if (!(widthIn > 0 && heightIn > 0)) {
+    if (!(widthIn > 0 && heightIn > 0 && widthIn <= MAX_IN && heightIn <= MAX_IN)) {
       setQuote(undefined);
-      setQuoteError("Width and height must be more than 0.");
+      setQuoteError(`Width and height must be between 1 and ${MAX_IN} in.`);
       return;
     }
+    // A reply for an older request must never replace the newer price.
+    let stale = false;
+    setQuote(undefined);
     const t = setTimeout(() => {
       apiFetch<{ breakdown: Breakdown }>("/pricing/quote", { method: "POST", json: request })
         .then((r) => {
+          if (stale) return;
           setQuote(r.breakdown);
           setQuoteError(undefined);
         })
         .catch((e: Error) => {
+          if (stale) return;
           setQuote(undefined);
-          setQuoteError(e.message === "Invalid request" ? "Please check the size (up to 118 in)." : e.message);
+          setQuoteError(e.message === "Invalid request" ? `Please check the size (up to ${MAX_IN} in).` : e.message);
         });
     }, 300);
-    return () => clearTimeout(t);
+    return () => {
+      stale = true;
+      clearTimeout(t);
+    };
   }, [request, widthIn, heightIn]);
 
   if (error) return <p className="mt-6 text-danger">{error}</p>;
@@ -107,8 +120,8 @@ export function Studio() {
 
   return (
     <div className="mt-6 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
-      <section aria-label="Preview" className="flex flex-col gap-3">
-        <div role="tablist" className="flex gap-2">
+      <section aria-label="Preview" className="flex min-w-0 flex-col gap-3">
+        <div role="tablist" className="flex flex-wrap gap-2">
           {(["studio", "wall"] as const).map((v) => (
             <button key={v} role="tab" aria-selected={view === v} className={chip(view === v)} onClick={() => setView(v)}>
               {v === "studio" ? "Studio view" : "✨ See it on my wall"}
@@ -116,8 +129,8 @@ export function Studio() {
           ))}
         </div>
         {view === "studio" ? (
-          <div className="grid place-items-center rounded-card bg-stage p-8" style={{ minHeight: 420 }}>
-            <FramedArt look={look} style={{ width: widthIn >= heightIn ? "85%" : undefined, height: widthIn < heightIn ? 380 : undefined }} />
+          <div className="grid place-items-center rounded-card bg-stage p-4 sm:p-8" style={{ minHeight: 420 }}>
+            <FramedArt look={look} style={{ width: widthIn >= heightIn ? "85%" : undefined, height: widthIn < heightIn ? 380 : undefined, maxWidth: "100%" }} />
           </div>
         ) : (
           <WallPreview look={look} />
@@ -128,7 +141,7 @@ export function Studio() {
         </label>
       </section>
 
-      <section aria-label="Options" className="flex flex-col gap-5">
+      <section aria-label="Options" className="flex min-w-0 flex-col gap-5">
         <fieldset className="grid grid-cols-2 gap-3">
           <legend className="mb-2 font-medium">Artwork size (inches)</legend>
           <NumberField label="Width" value={widthIn} onChange={setWidthIn} />
@@ -197,7 +210,7 @@ export function Studio() {
                   <p className="text-sm text-muted">
                     {formatPKR(quote.unitPricePaisa)} each{quote.discountPct > 0 && ` (−${quote.discountPct}%)`}
                   </p>
-                  <p className="font-heading text-3xl text-primary">{formatPKR(quote.totalPaisa)}</p>
+                  <p className="font-display text-3xl text-primary">{formatPKR(quote.totalPaisa)}</p>
                 </>
               ) : (
                 <p className="text-sm text-danger">{quoteError ?? "Calculating…"}</p>
