@@ -11,6 +11,7 @@ import { apiFetch, type Breakdown, type QuoteRequest } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
 import { formatPKR } from "@/lib/format";
 import { checkPicture, fromUnit, isValidSize, MAX_IN, MIN_IN, sizeLabel, toUnit, type Unit } from "@/lib/print-size";
+import { FrameAdvice } from "./FrameAdvice";
 import { FramedArt, type FrameLook } from "./FramedArt";
 import { PictureUpload, type UploadedPicture } from "./PictureUpload";
 import { WallPreview } from "./WallPreview";
@@ -200,6 +201,16 @@ export function Studio() {
           <NumberField label={`Width (${unit})`} value={toUnit(widthIn, unit)} onChange={(v) => setWidthIn(fromUnit(v, unit))} />
           <NumberField label={`Height (${unit})`} value={toUnit(heightIn, unit)} onChange={(v) => setHeightIn(fromUnit(v, unit))} />
         </fieldset>
+
+        <FrameAdvice
+          art={art ?? DEFAULT_ARTWORK}
+          mouldings={materials.mouldings}
+          mats={materials.mats}
+          onPick={(mouldingId, matId) => {
+            setMoulding(mouldingId);
+            setMat(matId);
+          }}
+        />
 
         <fieldset>
           <legend className="mb-2 font-medium">Frame</legend>
