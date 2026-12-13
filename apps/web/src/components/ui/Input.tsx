@@ -28,7 +28,7 @@ export function Input({ label, hint, error, id, className, ...props }: InputProp
         aria-invalid={error ? true : undefined}
         aria-describedby={message ? messageId : undefined}
         className={cn(
-          "h-11 rounded-lg border bg-surface px-3 text-base text-fg placeholder:text-muted",
+          "h-11 rounded-full border bg-surface px-3 text-base text-fg placeholder:text-muted",
           // The field edge needs 3:1 contrast to be visible, so it uses the muted colour.
           error ? "border-danger" : "border-muted",
           className,
