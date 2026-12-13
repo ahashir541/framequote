@@ -1,0 +1,18 @@
+# FrameQuote web: Next.js storefront
+FROM node:20-alpine
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/web/package.json apps/web/
+COPY apps/api/package.json apps/api/
+COPY packages/pricing/package.json packages/pricing/
+COPY packages/types/package.json packages/types/
+RUN npm ci --workspace apps/web --include-workspace-root
+COPY packages packages
+COPY apps/web apps/web
+ARG NEXT_PUBLIC_API_URL=http://localhost:4000
+ARG NEXT_PUBLIC_SITE_URL=http://localhost:3000
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
+RUN npm run build -w apps/web
+ENV NODE_ENV=production
+EXPOSE 3000
+CMD ["npm", "start", "-w", "apps/web"]
