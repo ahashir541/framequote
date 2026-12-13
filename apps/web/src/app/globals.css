@@ -32,24 +32,6 @@
   --stage-hover: #e4dccf;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #171310;
-    --surface: #221c18;
-    --fg: #f3eee7;
-    --muted: #b8ada2;
-    --border: #3b322b;
-    --primary: #e2cba8; /* light walnut, so it stands out on a dark page */
-    --primary-hover: #efdcbf;
-    --primary-fg: var(--brand-ink);
-    --ring: var(--brand-gold);
-    --success: #7fc28c;
-    --danger: #f08a82;
-    --stage: #2b241f;
-    --stage-hover: #342b25;
-  }
-}
 
 /* Turn the variables into Tailwind classes: bg-bg, text-fg, border-border, font-display ... */
 @theme inline {
@@ -83,7 +65,7 @@
   --spacing-gutter: 1rem; /* side padding on phones: px-gutter */
   --spacing-section: 4rem; /* gap between page sections: py-section */
   --container-page: 72rem; /* max content width: max-w-page */
-  --radius-card: 0.75rem; /* rounded-card */
+  --radius-card: 1.5rem; /* rounded-card */
 }
 
 body {
@@ -97,3 +79,40 @@ body {
   outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* ---------- Motion: soft, rounded, alive. Turned off for people who ask for less motion. ---------- */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes floaty {
+  0%, 100% { transform: translateY(0) rotate(-0.6deg); }
+  50% { transform: translateY(-8px) rotate(0.6deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main > *, main section > * { animation: fadeUp 0.6s cubic-bezier(.2,.7,.2,1) both; }
+  main section > *:nth-child(2) { animation-delay: 0.08s; }
+  main section > *:nth-child(3) { animation-delay: 0.16s; }
+
+  a, button, input, select, textarea, [class*="rounded-card"] {
+    transition: transform 0.25s cubic-bezier(.2,.7,.2,1), box-shadow 0.25s, background-color 0.2s, border-color 0.2s, color 0.2s;
+  }
+  a[class*="rounded-full"]:hover, button[class*="rounded-full"]:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 8px 20px rgb(91 58 41 / 0.25); }
+  a[class*="rounded-full"]:active, button[class*="rounded-full"]:active { transform: scale(0.97); }
+  a[class*="rounded-card"]:hover, li[class*="rounded-card"]:hover, button[class*="rounded-card"]:hover { transform: translateY(-4px); box-shadow: 0 16px 32px rgb(31 26 23 / 0.12); }
+
+  /* Framed pictures gently float, and lift when you point at them. */
+  .bg-stage > * { animation: floaty 6s ease-in-out infinite; }
+  .bg-stage:hover > * { animation-play-state: paused; transform: scale(1.03); }
+}
+
+/* Round everything that is clickable or boxed. */
+button, select, textarea, input[type="file"]::file-selector-button { border-radius: 9999px; }
+textarea { border-radius: 1.25rem; }
+input[type="file"]::file-selector-button { border: 1px solid var(--primary); background: transparent; color: var(--primary); padding: 0.4rem 1rem; margin-right: 0.75rem; cursor: pointer; }
+table { border-radius: 1.25rem; overflow: hidden; }
