@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import type { AdminHeaders } from "@/lib/admin-login";
 import { apiFetch } from "@/lib/client-api";
 import { makeWoodStrip, shrinkPhoto } from "@/lib/shrink-photo";
 import { PHOTO_SIDE, type Item, type Section } from "./MaterialsTab";
@@ -16,7 +17,7 @@ const toMm = (inches: string) => Math.round(Number(inches) * 25.4);
 
 type ItemFormProps = {
   section: Section;
-  adminKey: string;
+  adminHeaders: AdminHeaders;
   /** The item to correct. Without it, the form adds a new one. */
   item?: Item;
   onSaved: (item: Item) => void;
@@ -24,7 +25,7 @@ type ItemFormProps = {
 };
 
 /** A short form to add an item, or to correct one. Each kind of item only asks for what it needs. */
-export function ItemForm({ section, adminKey, item, onSaved, onCancel }: ItemFormProps) {
+export function ItemForm({ section, adminHeaders, item, onSaved, onCancel }: ItemFormProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const { kind, one } = section;
@@ -53,7 +54,7 @@ export function ItemForm({ section, adminKey, item, onSaved, onCancel }: ItemFor
         if (strip instanceof File && strip.size > 0) details.strip = await makeWoodStrip(strip);
       }
       const path = item ? `/admin/items/${item.sku}` : "/admin/items";
-      onSaved(await apiFetch<Item>(path, { method: item ? "PATCH" : "POST", headers: { "x-admin-key": adminKey }, json: details }));
+      onSaved(await apiFetch<Item>(path, { method: item ? "PATCH" : "POST", headers: adminHeaders, json: details }));
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
