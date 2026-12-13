@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe("getProducts", () => {
   it("sends the filters to the API as a query string", async () => {
-    const fetchMock = fakeFetch(200, { items: mockCatalog, page: 1, pageSize: 12, total: 12, totalPages: 1 });
+    const fetchMock = fakeFetch(200, { items: mockCatalog, page: 1, pageSize: 12, total: mockCatalog.length, totalPages: 1 });
 
     const result = await getProducts({ colour: "gold", sort: "price-asc", page: 1 });
 

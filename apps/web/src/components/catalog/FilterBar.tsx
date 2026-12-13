@@ -6,13 +6,13 @@ import { useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import { toQueryString, type CatalogFilters } from "@/lib/catalog-filters";
+import { capitalise } from "@/lib/format";
 
 type FilterBarProps = {
   filters: CatalogFilters;
   options: ProductListResponse["filterOptions"];
 };
 
-const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 const anyOption = (label: string) => ({ value: "", label });
 
 const SORT_LABELS: Record<CatalogSort, string> = {
