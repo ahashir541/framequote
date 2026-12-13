@@ -1,16 +1,16 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
-import { OrderStore } from "../src/orders/store.js";
+import { MemoryOrderStore } from "../src/orders/memory-store.js";
 
 const PHONE = "0300-1234567";
 let app: ReturnType<typeof createApp>;
-let orders: OrderStore;
+let orders: MemoryOrderStore;
 let code: string;
 
 // A fresh app for every test, so the attempt counter starts at zero.
 beforeEach(async () => {
-  orders = new OrderStore();
+  orders = new MemoryOrderStore();
   app = createApp({ orders });
   const res = await request(app)
     .post("/api/v1/orders")
@@ -41,7 +41,7 @@ describe("POST /api/v1/track", () => {
   });
 
   it("never sends the price, name, address, phone or admin note", async () => {
-    orders.get(code)!.history.push({ from: "confirmed", to: "on_hold", note: "secret note", at: new Date().toISOString() });
+    await orders.changeStatus(code, "confirmed", "on_hold", "secret note");
     const res = await track({ code, phone: PHONE });
     expect(res.status).toBe(200);
     expect(res.text).not.toMatch(/paisa|price|ayesha|gulberg|lahore|0300|secret note/i);
