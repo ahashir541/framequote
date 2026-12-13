@@ -14,8 +14,8 @@ type FramePageProps = {
 
 export async function generateMetadata({ params }: FramePageProps): Promise<Metadata> {
   const frame = await getProduct((await params).slug);
-  if (!frame) return { title: "Frame not found · FrameQuote" };
-  return { title: `${frame.name} frame · FrameQuote`, description: frame.description };
+  if (!frame) return { title: "Frame not found" };
+  return { title: `${frame.name} frame`, description: frame.description };
 }
 
 // /frames/<slug>: one frame from the API with its gallery, specs, sizes and quantity prices.
