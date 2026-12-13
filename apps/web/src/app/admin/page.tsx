@@ -1,0 +1,134 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { apiFetch, FLOW, STAGE_LABELS, type OrderStage } from "@/lib/client-api";
+import { formatPKR } from "@/lib/format";
+
+type AdminOrder = {
+  code: string;
+  customerName: string;
+  phone: string;
+  city: string;
+  address: string;
+  status: OrderStage;
+  totalPaisa: number;
+  items: { label: string; breakdown: { qty: number } }[];
+  gift?: { to: string };
+  whatsappUrl: string;
+};
+
+/** The next stages an admin can pick, same rules as the API. */
+function nextStages(s: OrderStage): OrderStage[] {
+  if (s === "delivered" || s === "cancelled" || s === "on_hold") return [];
+  const next = FLOW[FLOW.indexOf(s) + 1];
+  const out: OrderStage[] = next ? [next] : [];
+  out.push("on_hold");
+  if (FLOW.indexOf(s) < FLOW.indexOf("shipped")) out.push("cancelled");
+  return out;
+}
+
+export default function AdminPage() {
+  const [key, setKey] = useState<string>();
+  const [orders, setOrders] = useState<AdminOrder[]>();
+  const [error, setError] = useState<string>();
+  const [notify, setNotify] = useState<AdminOrder>();
+
+  const load = useCallback(async (k: string) => {
+    try {
+      setOrders(await apiFetch<AdminOrder[]>("/admin/orders", { headers: { "x-admin-key": k } }));
+      setKey(k);
+      sessionStorage.setItem("fq-admin", k);
+      setError(undefined);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, []);
+
+  useEffect(() => {
+    const k = sessionStorage.getItem("fq-admin");
+    if (k) load(k);
+  }, [load]);
+
+  async function move(o: AdminOrder, to: OrderStage, resumeTo?: OrderStage) {
+    try {
+      const updated = await apiFetch<AdminOrder>(`/admin/orders/${o.code}/status`, {
+        method: "PATCH",
+        headers: { "x-admin-key": key! },
+        json: { to: resumeTo ?? to },
+      });
+      setNotify(updated);
+      await load(key!);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  if (!key)
+    return (
+      <div className="mx-auto max-w-sm px-4 py-12">
+        <h1 className="font-display text-3xl">Workshop login</h1>
+        <form className="mt-4 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); load(String(new FormData(e.currentTarget).get("key"))); }}>
+          <Input name="key" type="password" label="Admin key" required />
+          {error && <p className="text-danger">{error}</p>}
+          <Button type="submit">Log in</Button>
+        </form>
+      </div>
+    );
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="flex items-center justify-between">
+        <h1 className="font-display text-3xl">Orders</h1>
+        <Button variant="ghost" onClick={() => load(key)}>Refresh</Button>
+      </div>
+      {error && <p className="mt-2 text-danger">{error}</p>}
+      {notify && (
+        <div className="mt-4 flex items-center justify-between rounded-card border border-success bg-success/10 p-4" role="status">
+          <span>{notify.code} is now <b>{STAGE_LABELS[notify.status]}</b>. Let the customer know:</span>
+          <a href={notify.whatsappUrl} target="_blank" rel="noreferrer" className="rounded-full bg-[#25D366] px-4 py-2 font-medium text-white" onClick={() => setNotify(undefined)}>
+            Send WhatsApp update
+          </a>
+        </div>
+      )}
+      {orders?.length === 0 && <p className="mt-6 text-muted">No orders yet.</p>}
+      <div className="mt-6 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-border text-muted">
+            <tr><th className="py-2">Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Move to</th></tr>
+          </thead>
+          <tbody>
+            {orders?.map((o) => (
+              <tr key={o.code} className="border-b border-border align-top">
+                <td className="py-3 font-medium">{o.code}{o.gift && " 🎁"}</td>
+                <td>{o.customerName}<br /><span className="text-muted">{o.phone}, {o.city}</span></td>
+                <td>{o.items.map((i) => `${i.breakdown.qty} × ${i.label}`).join(", ")}</td>
+                <td>{formatPKR(o.totalPaisa)}</td>
+                <td>{STAGE_LABELS[o.status]}</td>
+                <td className="flex flex-wrap gap-2 py-3">
+                  {nextStages(o.status).map((s) => (
+                    <Button key={s} size="sm" variant={s === "cancelled" ? "ghost" : "secondary"} onClick={() => move(o, s)}>
+                      {STAGE_LABELS[s]}
+                    </Button>
+                  ))}
+                  {o.status === "on_hold" && <ResumeButton onResume={(s) => move(o, s, s)} />}
+                  <a href={o.whatsappUrl} target="_blank" rel="noreferrer" className="self-center text-[#128C7E] underline">WhatsApp</a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function ResumeButton({ onResume }: { onResume: (s: OrderStage) => void }) {
+  return (
+    <select className="h-10 rounded-full border border-muted bg-surface px-2" defaultValue="" onChange={(e) => e.target.value && onResume(e.target.value as OrderStage)}>
+      <option value="" disabled>Resume at…</option>
+      {FLOW.slice(0, 5).map((s) => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
+    </select>
+  );
+}
