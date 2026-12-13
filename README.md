@@ -4,6 +4,24 @@ Custom Frame Price Calculator & Order Tracker — Semester Project for **Web Tec
 
 FrameQuote helps wholesale buyers and shop customers get an instant price for a custom frame and place an order: enter the artwork size, choose a border and glass type, see a calculated estimate, submit the request, and track its status until delivery.
 
+**Live site:** not online yet. The steps are in [DEPLOY.md](DEPLOY.md).
+
+## Screenshots
+
+The customers and orders in these pictures are made up.
+
+| Home | Frames |
+|------|--------|
+| ![Home page](docs/screenshots/home.png) | ![Frames page with filters](docs/screenshots/frames.png) |
+
+| Design your frame | Cart and checkout |
+|-------------------|-------------------|
+| ![Studio with a live preview](docs/screenshots/studio.png) | ![Cart with a price breakdown](docs/screenshots/cart.png) |
+
+| Track order | Admin |
+|-------------|-------|
+| ![Order timeline](docs/screenshots/track.png) | ![Admin order list](docs/screenshots/admin.png) |
+
 ## Team
 
 | Name | Roll No. | Role |
@@ -21,8 +39,23 @@ cd framequote
 npm install
 cp apps/web/.env.example apps/web/.env.local
 cp apps/api/.env.example apps/api/.env
+```
+
+Open `apps/api/.env` and fill in two values:
+
+- `QUOTE_TOKEN_SECRET`: a long random text. This command makes one:
+  `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+- `ADMIN_KEY`: the password for the admin page. Change it from `change-me`.
+
+The API does not start without both of them.
+
+Then start the site:
+
+```bash
 npm run dev
 ```
+
+You do not need a database to try it. Without Supabase, orders are saved in `apps/api/data/orders.json`.
 
 - Web app: http://localhost:3000
 - API health check: http://localhost:4000/api/v1/health
@@ -34,6 +67,16 @@ npm run dev
 | `npm run lint` | Checks code style |
 | `npm run build` | Builds every app and package |
 
+## Admin page
+
+1. Open http://localhost:3000/admin. The menu has no link to it.
+2. Type the `ADMIN_KEY` from `apps/api/.env` and press **Log in**.
+3. You see every order, newest first, with the customer, the items and the total.
+4. Press the next stage to move an order forward. You can also put it on hold or cancel it. An order can't be cancelled after it is shipped.
+5. Press **Send WhatsApp update** to open WhatsApp with a message to the customer already typed.
+
+The browser forgets the key when you close the tab. Never share the key or commit it.
+
 ## Project structure
 
 ```text
@@ -41,37 +84,44 @@ apps/web            Next.js frontend (App Router, Tailwind, TypeScript)
 apps/api            Express API (TypeScript, Zod)
 packages/pricing    Shared pricing engine used by web and API
 packages/types      Shared TypeScript types
-docs/               Proposal and build plan
+supabase/           Database tables, security rules and starting data
+docs/               Proposal, build plan, test results and screenshots
 ```
 
 ## Project proposal
 
 See [docs/FrameQuote_Semester_Project_Proposal.pdf](docs/FrameQuote_Semester_Project_Proposal.pdf).
 
-## Planned features
+## Features
 
-1. View frame options (border styles, glass types, rates)
-2. Enter artwork size (width × height, inches)
-3. Choose options (border, glass, quantity)
-4. Instant price estimate
-5. Submit order request (name, phone, notes)
-6. Get an order ID
-7. Track order status (order ID + phone)
-8. Admin login and order list
-9. Update order status (Received → In production → Ready → Delivered)
-10. Manage options and prices
+1. Browse frames and filter them by style, material, colour and size
+2. Design a frame: artwork size in inches or centimetres, moulding, single or double mat, glass and hanging, with a live preview
+3. Upload a picture and see if it is sharp enough for the chosen size
+4. See the price and its breakdown while designing
+5. Frame match: a short quiz that suggests a frame
+6. Cart and checkout, with cash on delivery or bank transfer
+7. Send an order as a gift with a QR code
+8. Track an order with its number and phone
+9. Admin page: order list and status updates
 
-**MVP:** price calculator (2–4), order submission (5–6), admin order list with status update (8–9).
+An order moves through these stages: Order confirmed → Printing → Frame assembly → Quality check and packing → Shipped → Delivered.
 
-Price formula: `price = (area × glass rate + perimeter × border rate) × quantity`
+## How the price is calculated
+
+```text
+one frame = moulding (by length, plus waste) + mat (by area) + glass (by area) + labour (by size) + hanging
+total     = one frame, with a minimum price and a quantity discount, × quantity
+```
+
+The code is in `packages/pricing`. The API always calculates the price itself, so a price changed in the browser is ignored.
 
 ## Architecture
 
-| Part | Responsibility |
-|------|----------------|
-| Frontend | Calculator, order form, status page, admin page — HTML, CSS, JavaScript |
-| Backend | Validation, price formula, order IDs, admin login, status updates |
-| Database | Border styles, glass types, orders, status history (hosted database) |
+| Part | Built with | Responsibility |
+|------|------------|----------------|
+| Frontend | Next.js, React, Tailwind CSS | Pages, studio, cart, tracking, admin page |
+| Backend | Express, Zod | Checks the input, calculates prices, saves orders, admin key |
+| Database | Supabase (Postgres) | Materials, price rules, orders, status history |
 
 ## Git workflow
 
