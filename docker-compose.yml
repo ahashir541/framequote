@@ -4,6 +4,7 @@ services:
     build: { context: ., dockerfile: Dockerfile.api }
     environment:
       QUOTE_TOKEN_SECRET: ${QUOTE_TOKEN_SECRET:?set QUOTE_TOKEN_SECRET in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_KEY: ${ADMIN_KEY:?set ADMIN_KEY in .env}
       WEB_ORIGIN: ${SITE_URL:-http://localhost:3000}
     volumes: [orders:/data]

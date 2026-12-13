@@ -47,7 +47,7 @@ Open `apps/api/.env` and fill in two values:
 
 - `QUOTE_TOKEN_SECRET`: a long random text. This command makes one:
   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
-- `ADMIN_KEY`: the password for the admin page. Change it from `change-me`.
+- `ADMIN_EMAIL` and `ADMIN_KEY`: the email and password for the admin page. Change the password from `change-me`.
 
 The API does not start without both of them.
 
@@ -71,13 +71,15 @@ You do not need a database to try it. Without Supabase, orders are saved in `app
 
 ## Admin page
 
-1. Open http://localhost:3000/admin. The menu has no link to it.
-2. Type the `ADMIN_KEY` from `apps/api/.env` and press **Log in**.
+1. Open http://localhost:3000/admin, or press **Admin** in the menu.
+2. Type the `ADMIN_EMAIL` and `ADMIN_KEY` (the password) from `apps/api/.env` and press **Log in**.
 3. You see every order, newest first, with the customer, the items and the total.
 4. Press the next stage to move an order forward. You can also put it on hold or cancel it. An order can't be cancelled after it is shipped.
 5. Press **Send WhatsApp update** to open WhatsApp with a message to the customer already typed.
 
-The browser forgets the key when you close the tab. Never share the key or commit it.
+6. Press **Materials and prices** to change prices, and to add frames, borders, glass, pictures and photos.
+
+The browser forgets the login when you log out or close the tab. Never share the password or commit it.
 
 ## Project structure
 
