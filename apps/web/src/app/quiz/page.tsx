@@ -59,23 +59,23 @@ export default function QuizPage() {
     const winner = (Object.keys(score) as Pick[]).sort((a, b) => score[b] - score[a] || answers.indexOf(a) - answers.indexOf(b))[0];
     const r = RESULTS[winner];
     return (
-      <main className="mx-auto max-w-xl px-4 py-12 text-center">
+      <div className="mx-auto max-w-xl px-4 py-12 text-center">
         <p className="text-muted">Your frame match is</p>
-        <h1 className="font-heading text-4xl text-primary">{r.title}</h1>
+        <h1 className="font-display text-4xl text-primary">{r.title}</h1>
         <p className="mt-3">{r.why}</p>
         <Link href={`/studio?colour=${r.moulding}&mat=${r.mat}&glazing=${r.glazing}`} className={buttonClasses("primary", "lg", "mt-8")}>
           Open it in the studio
         </Link>
         <button className="mt-4 block w-full text-sm text-muted underline" onClick={() => setAnswers([])}>Start again</button>
-      </main>
+      </div>
     );
   }
 
   const { q, options } = QUESTIONS[step];
   return (
-    <main className="mx-auto max-w-xl px-4 py-12">
+    <div className="mx-auto max-w-xl px-4 py-12">
       <p className="text-sm text-muted">Question {step + 1} of {QUESTIONS.length}</p>
-      <h1 className="mt-1 font-heading text-3xl">{q}</h1>
+      <h1 className="mt-1 font-display text-3xl">{q}</h1>
       <div className="mt-6 grid gap-3">
         {options.map((o) => (
           <button key={o.label} onClick={() => setAnswers([...answers, o.adds])} className="rounded-card border border-border bg-surface p-5 text-left text-lg hover:border-primary">
@@ -83,6 +83,6 @@ export default function QuizPage() {
           </button>
         ))}
       </div>
-    </main>
+    </div>
   );
 }
