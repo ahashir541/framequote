@@ -28,6 +28,8 @@
   --ring: var(--brand-walnut); /* keyboard focus outline */
   --success: #2f6b3a;
   --danger: #a3302a;
+  --stage: #ece6dc; /* soft wall colour behind frame previews */
+  --stage-hover: #e4dccf;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -44,6 +46,8 @@
     --ring: var(--brand-gold);
     --success: #7fc28c;
     --danger: #f08a82;
+    --stage: #2b241f;
+    --stage-hover: #342b25;
   }
 }
 
@@ -61,6 +65,8 @@
   --color-ring: var(--ring);
   --color-success: var(--success);
   --color-danger: var(--danger);
+  --color-stage: var(--stage);
+  --color-stage-hover: var(--stage-hover);
 
   --color-paper: var(--brand-paper);
   --color-ink: var(--brand-ink);
