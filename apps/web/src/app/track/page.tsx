@@ -5,12 +5,10 @@ import { Suspense, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { apiFetch, FLOW, STAGE_LABELS, type OrderStage } from "@/lib/client-api";
-import { formatPKR } from "@/lib/format";
 
 type Tracked = {
   code: string;
   status: OrderStage;
-  totalPaisa: number;
   history: { to: OrderStage; at: string; note?: string }[];
   items: { label: string; qty: number }[];
 };
@@ -45,7 +43,7 @@ function Track() {
       {error && <p className="mt-4 text-danger" role="alert">{error}</p>}
       {order && (
         <section className="mt-8 rounded-card border border-border bg-surface p-5" aria-live="polite">
-          <h2 className="font-display text-xl">{order.code} · {formatPKR(order.totalPaisa)}</h2>
+          <h2 className="font-display text-xl">{order.code}</h2>
           <p className="text-sm text-muted">{order.items.map((i) => `${i.qty} × ${i.label}`).join(", ")}</p>
           {(order.status === "on_hold" || order.status === "cancelled") && (
             <p className="mt-3 rounded bg-danger/10 p-2 text-danger">{STAGE_LABELS[order.status]}</p>
