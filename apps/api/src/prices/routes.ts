@@ -42,7 +42,14 @@ const DETAILS = {
 };
 
 const NewItem = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("frame"), ...DETAILS.frame, description: Description.default(""), pricePaisa: Paisa, photo: PhotoInput.optional() }),
+  z.strictObject({
+    kind: z.literal("frame"),
+    ...DETAILS.frame,
+    description: Description.default(""),
+    pricePaisa: Paisa,
+    photo: PhotoInput.optional(),
+    strip: PhotoInput.optional(),
+  }),
   z.strictObject({ kind: z.literal("mat"), ...DETAILS.mat, pricePaisa: Paisa, photo: PhotoInput.optional() }),
   z.strictObject({ kind: z.literal("glass"), ...DETAILS.glass, description: Description.default(""), pricePaisa: Paisa }),
   z.strictObject({ kind: z.literal("hanging"), ...DETAILS.hanging, pricePaisa: Paisa }),
@@ -51,7 +58,7 @@ const NewItem = z.discriminatedUnion("kind", [
 
 // Any of the fields can be changed, one or many at a time.
 const changesTo = <T extends z.ZodRawShape>(details: T) =>
-  z.strictObject({ ...details, pricePaisa: Paisa, active: z.boolean(), photo: PhotoInput }).partial();
+  z.strictObject({ ...details, pricePaisa: Paisa, active: z.boolean(), photo: PhotoInput, strip: PhotoInput.nullable() }).partial();
 const CHANGES = {
   frame: changesTo(DETAILS.frame),
   mat: changesTo(DETAILS.mat),
@@ -92,13 +99,14 @@ async function listItems(catalog: CatalogSource): Promise<Item[]> {
     catalog.listPictures?.() ?? [],
   ]);
   return [
-    ...frames.map(({ id, name, active, pricePerFtPaisa, photoUrl, swatch, description, style, material, colour, finish, faceWidthMm, depthMm }) => ({
+    ...frames.map(({ id, name, active, pricePerFtPaisa, photoUrl, stripUrl, swatch, description, style, material, colour, finish, faceWidthMm, depthMm }) => ({
       kind: "frame" as const,
       sku: id,
       name,
       active,
       pricePaisa: pricePerFtPaisa,
       photoUrl,
+      stripUrl,
       hex: swatch.base,
       description,
       style,
@@ -128,11 +136,17 @@ export function pricesRouter(catalog: CatalogSource, store: PriceStore) {
     const body = NewItem.safeParse(req.body);
     if (!body.success) return sendInvalid(res, body.error);
 
-    const { photo, ...details } = { photo: undefined, ...body.data };
+    const { photo, strip, ...details } = { photo: undefined, strip: undefined, ...body.data };
     const sku = makeSku(details.kind, details.name);
     if (isTaken(await listItems(catalog), details.kind, details.name)) return res.status(409).json({ error: NAME_TAKEN });
 
-    const item: Item = { ...details, sku, active: true, photoUrl: photo && (await store.savePhoto(sku, photo)) };
+    const item: Item = {
+      ...details,
+      sku,
+      active: true,
+      photoUrl: photo && (await store.savePhoto(sku, photo)),
+      stripUrl: strip && (await store.savePhoto(sku, strip)),
+    };
     if (!(await store.add(item))) return res.status(409).json({ error: NAME_TAKEN });
     res.status(201).json(item);
   });
@@ -144,11 +158,12 @@ export function pricesRouter(catalog: CatalogSource, store: PriceStore) {
 
     const body = CHANGES[item.kind].safeParse(req.body);
     if (!body.success) return sendInvalid(res, body.error);
-    const { photo, ...fields } = body.data;
+    const { photo, strip, ...fields } = body.data;
     const { name, pricePaisa, active } = fields;
     if (Object.keys(body.data).length === 0) return res.status(400).json({ error: "Nothing to change" });
     if (pricePaisa !== undefined && item.kind === "picture") return res.status(400).json({ error: "Pictures have no price" });
     if (photo && !HAS_PHOTO.includes(item.kind)) return res.status(400).json({ error: "This item has no photo" });
+    if (strip !== undefined && item.kind !== "frame") return res.status(400).json({ error: "Only frames have a strip of wood" });
     // The SKU never changes, because old orders use it. Only the name that people see does.
     const others = items.filter((i) => i !== item);
     if (name !== undefined && name !== item.name && isTaken(others, item.kind, name)) return res.status(409).json({ error: NAME_TAKEN });
@@ -156,7 +171,12 @@ export function pricesRouter(catalog: CatalogSource, store: PriceStore) {
     const isLastFrame = item.kind === "frame" && item.active && items.filter((i) => i.kind === "frame" && i.active).length === 1;
     if (active === false && isLastFrame) return res.status(400).json({ error: "Keep at least one frame on sale" });
 
-    const changes = { ...fields, ...(photo && { photoUrl: await store.savePhoto(item.sku, photo) }) };
+    const changes = {
+      ...fields,
+      ...(photo && { photoUrl: await store.savePhoto(item.sku, photo) }),
+      // null takes the strip away, and the preview goes back to the plain colour.
+      ...(strip !== undefined && { stripUrl: strip && (await store.savePhoto(item.sku, strip)) }),
+    };
     if (!(await store.change(item.kind, item.sku, changes))) return res.status(404).json({ error: "Item not found" });
     res.json({ ...item, ...changes });
   });
