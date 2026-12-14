@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { MaterialsTab } from "@/components/admin/MaterialsTab";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { forgetLogin, savedLogin, saveLogin, type AdminHeaders } from "@/lib/admin-login";
 import { apiFetch, FLOW, STAGE_LABELS, type OrderStage } from "@/lib/client-api";
 import { formatPKR } from "@/lib/format";
 
@@ -31,17 +32,17 @@ function nextStages(s: OrderStage): OrderStage[] {
 }
 
 export default function AdminPage() {
-  const [key, setKey] = useState<string>();
+  const [login, setLogin] = useState<AdminHeaders>();
   const [orders, setOrders] = useState<AdminOrder[]>();
   const [error, setError] = useState<string>();
   const [tab, setTab] = useState<"orders" | "materials">("orders");
   const [notify, setNotify] = useState<AdminOrder>();
 
-  const load = useCallback(async (k: string) => {
+  const load = useCallback(async (headers: AdminHeaders) => {
     try {
-      setOrders(await apiFetch<AdminOrder[]>("/admin/orders", { headers: { "x-admin-key": k } }));
-      setKey(k);
-      sessionStorage.setItem("fq-admin", k);
+      setOrders(await apiFetch<AdminOrder[]>("/admin/orders", { headers }));
+      setLogin(headers);
+      saveLogin(headers);
       setError(undefined);
     } catch (e) {
       setError((e as Error).message);
@@ -49,31 +50,43 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    const k = sessionStorage.getItem("fq-admin");
-    if (k) load(k);
+    const saved = savedLogin();
+    if (saved) load(saved);
   }, [load]);
 
   async function move(o: AdminOrder, to: OrderStage, resumeTo?: OrderStage) {
     try {
       const updated = await apiFetch<AdminOrder>(`/admin/orders/${o.code}/status`, {
         method: "PATCH",
-        headers: { "x-admin-key": key! },
+        headers: login,
         json: { to: resumeTo ?? to },
       });
       setNotify(updated);
-      await load(key!);
+      await load(login!);
     } catch (e) {
       setError((e as Error).message);
     }
   }
 
-  if (!key)
+  function logOut() {
+    forgetLogin();
+    setLogin(undefined);
+    setOrders(undefined);
+    setNotify(undefined);
+  }
+
+  if (!login)
     return (
       <div className="mx-auto max-w-sm px-4 py-12">
-        <h1 className="font-display text-3xl">Workshop login</h1>
-        <form className="mt-4 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); load(String(new FormData(e.currentTarget).get("key"))); }}>
-          <Input name="key" type="password" label="Admin key" required />
-          {error && <p className="text-danger">{error}</p>}
+        <h1 className="font-display text-3xl">Admin login</h1>
+        <form className="mt-4 flex flex-col gap-3" onSubmit={(e) => {
+          e.preventDefault();
+          const form = new FormData(e.currentTarget);
+          load({ "x-admin-email": String(form.get("email")), "x-admin-key": String(form.get("password")) });
+        }}>
+          <Input name="email" type="email" label="Email" autoComplete="username" required />
+          <Input name="password" type="password" label="Password" autoComplete="current-password" required />
+          {error && <p role="alert" className="text-danger">{error}</p>}
           <Button type="submit">Log in</Button>
         </form>
       </div>
@@ -83,13 +96,16 @@ export default function AdminPage() {
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex items-center justify-between">
         <h1 className="font-display text-3xl">Admin panel</h1>
-        {tab === "orders" && <Button variant="ghost" onClick={() => load(key)}>Refresh</Button>}
+        <div className="flex gap-2">
+          {tab === "orders" && <Button variant="ghost" onClick={() => load(login)}>Refresh</Button>}
+          <Button variant="ghost" onClick={logOut}>Log out</Button>
+        </div>
       </div>
       <div className="mt-4 flex gap-2">
         <Button size="sm" variant={tab === "orders" ? "primary" : "secondary"} aria-pressed={tab === "orders"} onClick={() => setTab("orders")}>Orders</Button>
         <Button size="sm" variant={tab === "materials" ? "primary" : "secondary"} aria-pressed={tab === "materials"} onClick={() => setTab("materials")}>Materials and prices</Button>
       </div>
-      {tab === "materials" ? <MaterialsTab adminKey={key} /> : <>
+      {tab === "materials" ? <MaterialsTab adminHeaders={login} /> : <>
       {orders && (
         <div className="mt-6 grid gap-4 sm:grid-cols-4">
           {[

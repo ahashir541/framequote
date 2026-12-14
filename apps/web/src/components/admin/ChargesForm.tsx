@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import type { AdminHeaders } from "@/lib/admin-login";
 import { apiFetch } from "@/lib/client-api";
 
 type Charges = {
@@ -11,16 +12,16 @@ type Charges = {
 };
 
 /** Labour by frame size, the lowest price for one frame, and quantity discounts. Saved together. */
-export function ChargesForm({ adminKey }: { adminKey: string }) {
+export function ChargesForm({ adminHeaders }: { adminHeaders: AdminHeaders }) {
   const [charges, setCharges] = useState<Charges>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
 
   useEffect(() => {
-    apiFetch<Charges>("/admin/charges", { headers: { "x-admin-key": adminKey } })
+    apiFetch<Charges>("/admin/charges", { headers: adminHeaders })
       .then(setCharges)
       .catch((e: Error) => setMessage({ ok: false, text: e.message }));
-  }, [adminKey]);
+  }, [adminHeaders]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,7 +32,7 @@ export function ChargesForm({ adminKey }: { adminKey: string }) {
     try {
       await apiFetch("/admin/charges", {
         method: "PUT",
-        headers: { "x-admin-key": adminKey },
+        headers: adminHeaders,
         json: {
           minPricePaisa: number("min") * 100,
           labour: charges.labour.map((b) => ({ ...b, paisa: number(`labour-${b.maxUi}`) * 100 })),
