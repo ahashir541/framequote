@@ -5,6 +5,7 @@
 2. Create `.env` in the repo root:
    ```
    QUOTE_TOKEN_SECRET=<long random text>
+   ADMIN_EMAIL=<shop admin email>
    ADMIN_KEY=<shop admin password>
    SITE_URL=http://<server-ip>:3000
    API_URL=http://<server-ip>:4000
@@ -16,11 +17,11 @@
 Do this after the code is merged to `main`.
 
 1. **Database on Supabase:** create a project. In the SQL Editor, run the files in `supabase/migrations`
-   in order (1, 2, 3, 4), then `supabase/seed.sql`.
+   in order (by the number at the start), then `supabase/seed.sql`.
 2. **API on Render:** New > Blueprint > this repo. It reads `render.yaml`.
    - Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (Supabase > Project Settings > API).
      The service role key can read everything: never put it in the web app or on GitHub.
-   - Set `ADMIN_KEY` to a long password. Never leave it empty.
+   - Set `ADMIN_EMAIL` to the admin's email and `ADMIN_KEY` to a long password. Never leave it empty.
    - Set `WEB_ORIGIN` to `http://localhost:3000` for now.
    - Check: `https://<render-url>/api/v1/health` shows `{"status":"ok"}`.
 3. **Web on Vercel:** Import the repo and choose root directory `apps/web`. Set:
@@ -41,7 +42,7 @@ This is what our live site uses: two Vercel projects from this one repo.
 
 | Vercel project | Root directory | Environment variables |
 |---|---|---|
-| `framequote-api` | `apps/api` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `QUOTE_TOKEN_SECRET`, `ADMIN_KEY`, `WEB_ORIGIN` (the web URL, no `/` at the end), `TRUST_PROXY=1` |
+| `framequote-api` | `apps/api` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `QUOTE_TOKEN_SECRET`, `ADMIN_EMAIL`, `ADMIN_KEY`, `WEB_ORIGIN` (the web URL, no `/` at the end), `TRUST_PROXY=1` |
 | `framequote-web` | `apps/web` | `NEXT_PUBLIC_API_URL` (the API URL), `NEXT_PUBLIC_SITE_URL` (the web URL) |
 
 1. Set up the database as in step 1 of option B.
@@ -52,4 +53,4 @@ The tracking limit counts wrong tries in memory. Vercel can run several copies o
 counts on its own, so the limit is less strict there than on one Render server.
 
 ## Every new shop
-Change `ADMIN_KEY`, the shop WhatsApp number and the catalog seed in `apps/api/src/catalog`.
+Change `ADMIN_EMAIL`, `ADMIN_KEY`, the shop WhatsApp number and the catalog seed in `apps/api/src/catalog`.

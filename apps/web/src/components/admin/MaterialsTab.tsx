@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { FramedArt } from "@/components/studio/FramedArt";
 import { DEFAULT_ARTWORK } from "@/lib/artworks";
 import { cn } from "@/lib/cn";
+import type { AdminHeaders } from "@/lib/admin-login";
 import { apiFetch } from "@/lib/client-api";
 import { makeWoodStrip, shrinkPhoto } from "@/lib/shrink-photo";
 import { ChargesForm } from "./ChargesForm";
@@ -42,15 +43,15 @@ const SECTIONS: Section[] = [
 ];
 
 /** Lets the admin add, hide and price everything a customer can choose. Prices are typed in rupees. */
-export function MaterialsTab({ adminKey }: { adminKey: string }) {
+export function MaterialsTab({ adminHeaders }: { adminHeaders: AdminHeaders }) {
   const [items, setItems] = useState<Item[]>();
   const [error, setError] = useState<string>();
 
   const load = useCallback(() => {
-    apiFetch<Item[]>("/admin/items", { headers: { "x-admin-key": adminKey } })
+    apiFetch<Item[]>("/admin/items", { headers: adminHeaders })
       .then(setItems)
       .catch((e: Error) => setError(e.message));
-  }, [adminKey]);
+  }, [adminHeaders]);
   useEffect(load, [load]);
 
   if (error) return <p className="mt-6 text-danger" role="alert">{error}</p>;
@@ -65,7 +66,7 @@ export function MaterialsTab({ adminKey }: { adminKey: string }) {
           return (
             <section key={section.kind} className="rounded-card border border-border bg-surface p-5">
               <h2 className="font-display text-xl">{section.title}</h2>
-              <AddItem section={section} adminKey={adminKey} onAdded={load} />
+              <AddItem section={section} adminHeaders={adminHeaders} onAdded={load} />
               {section.kind === "frame" && (
                 <p className="mt-2 text-sm text-muted">
                   Add a <b>wood strip</b> to show the real wood in the customer&apos;s preview. Photograph one straight strip from above in good light,
@@ -75,20 +76,20 @@ export function MaterialsTab({ adminKey }: { adminKey: string }) {
               {section.kind === "picture" && <p className="mt-2 text-sm text-muted">The website&apos;s own paintings are always shown too.</p>}
               <ul className="mt-2 divide-y divide-border">
                 {rows.map((item) => (
-                  <ItemLine key={item.sku} item={item} section={section} adminKey={adminKey} />
+                  <ItemLine key={item.sku} item={item} section={section} adminHeaders={adminHeaders} />
                 ))}
               </ul>
             </section>
           );
         })}
-        <ChargesForm adminKey={adminKey} />
+        <ChargesForm adminHeaders={adminHeaders} />
       </div>
     </>
   );
 }
 
 /** The "Add" button of a section. It opens the form. */
-function AddItem({ section, adminKey, onAdded }: { section: Section; adminKey: string; onAdded: () => void }) {
+function AddItem({ section, adminHeaders, onAdded }: { section: Section; adminHeaders: AdminHeaders; onAdded: () => void }) {
   const [open, setOpen] = useState(false);
   const [added, setAdded] = useState<string>();
 
@@ -98,7 +99,7 @@ function AddItem({ section, adminKey, onAdded }: { section: Section; adminKey: s
       setAdded(item.name);
       onAdded();
     };
-    return <ItemForm section={section} adminKey={adminKey} onSaved={done} onCancel={() => setOpen(false)} />;
+    return <ItemForm section={section} adminHeaders={adminHeaders} onSaved={done} onCancel={() => setOpen(false)} />;
   }
   return (
     <div className="mt-2">
@@ -108,7 +109,7 @@ function AddItem({ section, adminKey, onAdded }: { section: Section; adminKey: s
   );
 }
 
-function ItemLine({ item: first, section, adminKey }: { item: Item; section: Section; adminKey: string }) {
+function ItemLine({ item: first, section, adminHeaders }: { item: Item; section: Section; adminHeaders: AdminHeaders }) {
   const [item, setItem] = useState(first);
   const [rupees, setRupees] = useState(String((first.pricePaisa ?? 0) / 100));
   const [busy, setBusy] = useState(false);
@@ -119,7 +120,7 @@ function ItemLine({ item: first, section, adminKey }: { item: Item; section: Sec
     setBusy(true);
     setMessage(undefined);
     try {
-      setItem(await apiFetch<Item>(`/admin/items/${item.sku}`, { method: "PATCH", headers: { "x-admin-key": adminKey }, json: await changes() }));
+      setItem(await apiFetch<Item>(`/admin/items/${item.sku}`, { method: "PATCH", headers: adminHeaders, json: await changes() }));
       setMessage({ ok: true, text: done });
     } catch (e) {
       setMessage({ ok: false, text: (e as Error).message });
@@ -215,7 +216,7 @@ function ItemLine({ item: first, section, adminKey }: { item: Item; section: Sec
       {editing && (
         <ItemForm
           section={section}
-          adminKey={adminKey}
+          adminHeaders={adminHeaders}
           item={item}
           onSaved={(saved) => { setItem(saved); setEditing(false); setMessage({ ok: true, text: "Details saved" }); }}
           onCancel={() => setEditing(false)}
