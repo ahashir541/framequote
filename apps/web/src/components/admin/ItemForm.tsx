@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { apiFetch } from "@/lib/client-api";
-import { shrinkPhoto } from "@/lib/shrink-photo";
+import { makeWoodStrip, shrinkPhoto } from "@/lib/shrink-photo";
 import { PHOTO_SIDE, type Item, type Section } from "./MaterialsTab";
 
 const options = (values: string[]) => values.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }));
@@ -34,6 +34,7 @@ export function ItemForm({ section, adminKey, item, onSaved, onCancel }: ItemFor
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name));
     const photo = form.get("photo");
+    const strip = form.get("strip");
     setBusy(true);
     setError(undefined);
     try {
@@ -49,6 +50,7 @@ export function ItemForm({ section, adminKey, item, onSaved, onCancel }: ItemFor
         details.kind = kind;
         if (section.unit) details.pricePaisa = Number(text("rupees")) * 100;
         if (photo instanceof File && photo.size > 0) details.photo = await shrinkPhoto(photo, PHOTO_SIDE);
+        if (strip instanceof File && strip.size > 0) details.strip = await makeWoodStrip(strip);
       }
       const path = item ? `/admin/items/${item.sku}` : "/admin/items";
       onSaved(await apiFetch<Item>(path, { method: item ? "PATCH" : "POST", headers: { "x-admin-key": adminKey }, json: details }));
@@ -88,6 +90,12 @@ export function ItemForm({ section, adminKey, item, onSaved, onCancel }: ItemFor
         <label className="flex flex-col gap-1.5 text-sm font-medium sm:col-span-2">
           {kind === "picture" ? "Photo" : "Photo (optional)"}
           <input name="photo" type="file" accept="image/*" required={kind === "picture"} className="w-full text-sm" />
+        </label>
+      )}
+      {!item && kind === "frame" && (
+        <label className="flex flex-col gap-1.5 text-sm font-medium sm:col-span-2">
+          Wood strip for the preview (optional)
+          <input name="strip" type="file" accept="image/*" className="w-full text-sm" />
         </label>
       )}
       {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}

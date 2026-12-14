@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import { FramedArt } from "@/components/studio/FramedArt";
+import { DEFAULT_ARTWORK } from "@/lib/artworks";
 import { cn } from "@/lib/cn";
 import { apiFetch } from "@/lib/client-api";
-import { shrinkPhoto } from "@/lib/shrink-photo";
+import { makeWoodStrip, shrinkPhoto } from "@/lib/shrink-photo";
 import { ChargesForm } from "./ChargesForm";
 import { ItemForm } from "./ItemForm";
 
@@ -19,6 +21,7 @@ export type Item = {
   hex?: string;
   description?: string;
   // Only frames have these.
+  stripUrl?: string | null;
   faceWidthMm?: number;
   depthMm?: number;
   material?: string;
@@ -63,6 +66,12 @@ export function MaterialsTab({ adminKey }: { adminKey: string }) {
             <section key={section.kind} className="rounded-card border border-border bg-surface p-5">
               <h2 className="font-display text-xl">{section.title}</h2>
               <AddItem section={section} adminKey={adminKey} onAdded={load} />
+              {section.kind === "frame" && (
+                <p className="mt-2 text-sm text-muted">
+                  Add a <b>wood strip</b> to show the real wood in the customer&apos;s preview. Photograph one straight strip from above in good light,
+                  then crop it so that only the wood is left. Lay it flat with the outside edge of the frame on top.
+                </p>
+              )}
               {section.kind === "picture" && <p className="mt-2 text-sm text-muted">The website&apos;s own paintings are always shown too.</p>}
               <ul className="mt-2 divide-y divide-border">
                 {rows.map((item) => (
@@ -163,23 +172,46 @@ function ItemLine({ item: first, section, adminKey }: { item: Item; section: Sec
           {item.active ? "Hide" : "Show"}<span className="sr-only"> {item.name}</span>
         </button>
         {section.photo && (
-          <label className="inline-flex min-h-8 cursor-pointer items-center underline focus-within:outline-2">
-            {item.photoUrl ? "Change photo" : "Add photo"}<span className="sr-only"> of {item.name}</span>
-            <input
-              type="file"
-              accept="image/*"
-              disabled={busy}
-              className="sr-only"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (file) change(async () => ({ photo: await shrinkPhoto(file, PHOTO_SIDE) }), "Photo saved");
-              }}
-            />
-          </label>
+          <PhotoLink
+            text={item.photoUrl ? "Change photo" : "Add photo"}
+            name={item.name}
+            disabled={busy}
+            onPick={(file) => change(async () => ({ photo: await shrinkPhoto(file, PHOTO_SIDE) }), "Photo saved")}
+          />
+        )}
+        {section.kind === "frame" && (
+          <PhotoLink
+            text={item.stripUrl ? "Change wood strip" : "Add wood strip"}
+            name={item.name}
+            disabled={busy}
+            onPick={(file) => change(async () => ({ strip: await makeWoodStrip(file) }), "Wood strip saved")}
+          />
         )}
         {message && <span role="status" className={message.ok ? "text-success" : "text-danger"}>{message.text}</span>}
       </div>
+      {item.stripUrl && (
+        <div className="mt-3 flex items-center gap-4 text-sm">
+          {/* The same drawing the customer sees, so a bad photo is noticed at once. */}
+          <FramedArt
+            className="w-28 shrink-0"
+            look={{
+              swatch: { light: item.hex!, base: item.hex!, dark: item.hex! },
+              stripUrl: item.stripUrl,
+              faceWidthMm: item.faceWidthMm!,
+              matBorderMm: 0,
+              widthMm: 254,
+              heightMm: 203,
+              art: DEFAULT_ARTWORK,
+            }}
+          />
+          <div>
+            <p className="text-muted">Customers see this wood in the preview.</p>
+            <button type="button" disabled={busy} className="min-h-8 underline" onClick={() => change(() => ({ strip: null }), "Wood strip removed")}>
+              Remove wood strip<span className="sr-only"> of {item.name}</span>
+            </button>
+          </div>
+        </div>
+      )}
       {editing && (
         <ItemForm
           section={section}
@@ -190,5 +222,25 @@ function ItemLine({ item: first, section, adminKey }: { item: Item; section: Sec
         />
       )}
     </li>
+  );
+}
+
+/** A link that opens the file picker. */
+function PhotoLink({ text, name, disabled, onPick }: { text: string; name: string; disabled: boolean; onPick: (file: File) => void }) {
+  return (
+    <label className="inline-flex min-h-8 cursor-pointer items-center underline focus-within:outline-2">
+      {text}<span className="sr-only"> of {name}</span>
+      <input
+        type="file"
+        accept="image/*"
+        disabled={disabled}
+        className="sr-only"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = ""; // so the same file can be picked again
+          if (file) onPick(file);
+        }}
+      />
+    </label>
   );
 }

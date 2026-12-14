@@ -112,6 +112,7 @@ export function Studio() {
   const matRow = materials.mats.find((x) => x.id === mat);
   const look: FrameLook = {
     swatch: m.swatch,
+    stripUrl: m.stripUrl,
     faceWidthMm: m.faceWidthMm,
     matHex: matRow?.hex,
     matBorderMm: borderIn * IN,

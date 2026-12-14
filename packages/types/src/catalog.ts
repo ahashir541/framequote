@@ -41,6 +41,7 @@ export type FrameProduct = {
   bestSeller: boolean;
   addedOn: string; // ISO date
   photoUrl?: string; // a real photo, if the admin added one
+  stripUrl?: string; // a strip of the real wood: previews are built from it
 };
 
 /** Response of GET /api/v1/catalog/products */
@@ -68,6 +69,7 @@ export type StudioMoulding = {
   pricePerFtPaisa: number;
   swatch: { light: string; base: string; dark: string };
   photoUrl?: string;
+  stripUrl?: string;
 };
 
 export type StudioMat = { id: string; name: string; hex: string; pricePerSqftPaisa: number; photoUrl?: string };

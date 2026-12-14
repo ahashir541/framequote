@@ -169,6 +169,29 @@ describe("adding and hiding items", () => {
   });
 });
 
+describe("the wood strip of a frame", () => {
+  it("is sent to the studio and the frames page, and can be taken away", async () => {
+    expect((await change("mld-walnut-classic", { strip: PHOTO })).status).toBe(200);
+    const inStudio = async () => (await studio()).mouldings.find((m: { id: string }) => m.id === "mld-walnut-classic");
+    expect((await inStudio()).stripUrl).toBe(PHOTO);
+    expect((await product("walnut-classic")).body).toMatchObject({ stripUrl: PHOTO });
+
+    expect((await change("mld-walnut-classic", { strip: null })).status).toBe(200);
+    expect((await inStudio()).stripUrl).toBeUndefined();
+  });
+
+  it("can be added with a new frame", async () => {
+    expect((await add({ ...FRAME, strip: PHOTO })).status).toBe(201);
+    expect((await product("royal-oak")).body.stripUrl).toBe(PHOTO);
+  });
+
+  it("must be a real photo, and only frames have one", async () => {
+    expect((await change("mld-walnut-classic", { strip: "https://example.com/a.png" })).status).toBe(400);
+    expect((await change("mat-ivory", { strip: PHOTO })).status).toBe(400);
+    expect((await request(app).patch("/api/v1/admin/items/mld-walnut-classic").send({ strip: PHOTO })).status).toBe(401);
+  });
+});
+
 describe("correcting the details of an item", () => {
   it("changes a frame from the first list, and prices the new width", async () => {
     const before = (await quote()).body.breakdown.mouldingPaisa;
@@ -217,7 +240,7 @@ describe("the database tables", () => {
   it("can save and read every kind of item", async () => {
     const db = await createTestDatabase();
     const items: Item[] = [
-      { ...(FRAME as Item), sku: "mld-royal-oak", active: true, description: "", photoUrl: "https://example.com/a.jpg" },
+      { ...(FRAME as Item), sku: "mld-royal-oak", active: true, description: "", photoUrl: "https://example.com/a.jpg", stripUrl: "https://example.com/s.jpg" },
       { kind: "mat", sku: "mat-sky", name: "Sky", active: true, pricePaisa: 100, hex: "#aaccee" },
       { kind: "glass", sku: "glz-museum", name: "Museum", active: true, pricePaisa: 100, description: "Clear" },
       { kind: "hanging", sku: "hw-heavy", name: "Heavy", active: false, pricePaisa: 100 },
