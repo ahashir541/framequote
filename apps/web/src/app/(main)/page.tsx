@@ -76,6 +76,16 @@ export default async function Home() {
         </div>
       </section>
 
+      <section aria-labelledby="open-shop" className="mx-auto max-w-page px-gutter pb-section">
+        <div className="flex flex-wrap items-center justify-between gap-6 rounded-card bg-stage p-8 md:p-12">
+          <div>
+            <h2 id="open-shop" className="font-display text-3xl font-semibold">Do you sell frames?</h2>
+            <p className="mt-2 max-w-lg text-muted">Open your own shop here, with your frames, your prices and your own orders.</p>
+          </div>
+          <Link href="/start" className={buttonClasses("primary", "lg")}>Open your shop</Link>
+        </div>
+      </section>
+
       <section aria-labelledby="best-sellers" className="mx-auto max-w-page px-gutter pb-section">
         <div className="flex items-end justify-between gap-4">
           <h2 id="best-sellers" className="font-display text-3xl font-semibold">

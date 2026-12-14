@@ -16,6 +16,14 @@ export type CatalogSource = {
   listPictures?(): Promise<PictureRow[]>;
 };
 
+/** Every shop after the first one has no materials in the code: all of its materials are saved ones. */
+export const emptyCatalogSource: CatalogSource = {
+  listProducts: async () => [],
+  listMats: async () => [],
+  listGlazing: async () => [],
+  listHardware: async () => [],
+};
+
 /** Temporary source that reads the stub seed data in memory (until H2, #4). */
 export const seedCatalogSource: CatalogSource = {
   listProducts: async () => productRows,

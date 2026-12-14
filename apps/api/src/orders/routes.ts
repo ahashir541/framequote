@@ -1,13 +1,12 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { z } from "zod";
 import { PricingError, price } from "@framequote/pricing";
-import { adminOnly } from "../admin-only.js";
 import type { LoadPricingData } from "../pricing-data.js";
 import { QuoteRequest } from "../routes/pricing.js";
 import { Phone } from "./phone.js";
 import { canMove } from "./stages.js";
 import { newGiftToken, type Order, type OrderItem, type OrderStore } from "./store.js";
-import { statusMessageLink } from "./whatsapp.js";
+import { statusMessageLink, type MessageFrom } from "./whatsapp.js";
 
 const CreateOrder = z
   .object({
@@ -50,7 +49,7 @@ function publicView(o: Order) {
   };
 }
 
-export function ordersRouter(load: LoadPricingData, store: OrderStore, webOrigin: string) {
+export function ordersRouter(load: LoadPricingData, store: OrderStore, adminOnly: RequestHandler, shop: MessageFrom) {
   const router = Router();
 
   // Every price is recalculated here from the database; the client never sends a price.
@@ -100,7 +99,7 @@ export function ordersRouter(load: LoadPricingData, store: OrderStore, webOrigin
 
   router.get("/admin/orders", adminOnly, async (_req, res) => {
     const orders = await store.list();
-    res.json(orders.map((o) => ({ ...o, gift: o.gift && { ...o.gift, photo: undefined }, whatsappUrl: statusMessageLink(o, webOrigin) })));
+    res.json(orders.map((o) => ({ ...o, gift: o.gift && { ...o.gift, photo: undefined }, whatsappUrl: statusMessageLink(o, shop) })));
   });
 
   router.patch("/admin/orders/:code/status", adminOnly, async (req, res) => {
@@ -116,7 +115,7 @@ export function ordersRouter(load: LoadPricingData, store: OrderStore, webOrigin
     const updated = await store.changeStatus(order.code, order.status, to, note);
     // Someone else moved this order a moment ago.
     if (!updated) return res.status(409).json({ error: "This order was just changed. Refresh and try again." });
-    res.json({ ...updated, whatsappUrl: statusMessageLink(updated, webOrigin) });
+    res.json({ ...updated, whatsappUrl: statusMessageLink(updated, shop) });
   });
 
   return router;

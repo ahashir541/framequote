@@ -1,5 +1,5 @@
+import { ShopLink } from "@/components/shop/ShopContext";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { FilterBar } from "@/components/catalog/FilterBar";
 import { FrameCard } from "@/components/catalog/FrameCard";
 import { buttonClasses } from "@/components/ui/Button";
@@ -12,15 +12,16 @@ export const metadata: Metadata = {
 };
 
 type FramesPageProps = {
+  params: Promise<{ shop?: string }>; // set when the page is inside a shop: /s/<shop>/frames
   // In Next.js 15 the URL query arrives as a Promise.
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 // /frames: reads the filters from the URL, asks the API for that page of frames,
 // and renders the grid on the server. The filter bar changes the URL to update it.
-export default async function FramesPage({ searchParams }: FramesPageProps) {
+export default async function FramesPage({ params, searchParams }: FramesPageProps) {
   const filters = parseFilters(await searchParams);
-  const { items, total, page, totalPages, filterOptions } = await getProducts(filters);
+  const { items, total, page, totalPages, filterOptions } = await getProducts(filters, (await params).shop);
 
   return (
     <div className="mx-auto max-w-page px-gutter py-6 md:py-10">
@@ -45,26 +46,26 @@ export default async function FramesPage({ searchParams }: FramesPageProps) {
       ) : (
         <div className="mt-4 rounded-card border border-dashed border-border p-10 text-center">
           <p className="font-medium">No frames match these filters.</p>
-          <Link href="/frames" className={buttonClasses("secondary", "md", "mt-4")}>
+          <ShopLink href="/frames" className={buttonClasses("secondary", "md", "mt-4")}>
             Clear filters
-          </Link>
+          </ShopLink>
         </div>
       )}
 
       {totalPages > 1 && (
         <nav aria-label="Pages" className="mt-10 flex items-center justify-center gap-4">
           {page > 1 && (
-            <Link href={`/frames${toQueryString({ ...filters, page: page - 1 })}`} className={buttonClasses("secondary")}>
+            <ShopLink href={`/frames${toQueryString({ ...filters, page: page - 1 })}`} className={buttonClasses("secondary")}>
               Previous
-            </Link>
+            </ShopLink>
           )}
           <span className="text-sm text-muted">
             Page {page} of {totalPages}
           </span>
           {page < totalPages && (
-            <Link href={`/frames${toQueryString({ ...filters, page: page + 1 })}`} className={buttonClasses("secondary")}>
+            <ShopLink href={`/frames${toQueryString({ ...filters, page: page + 1 })}`} className={buttonClasses("secondary")}>
               Next
-            </Link>
+            </ShopLink>
           )}
         </nav>
       )}

@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { ShopLink, useShop } from "@/components/shop/ShopContext";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
+import { shopPage } from "@/lib/shop";
 import { navLinks } from "./nav-links";
 
 /**
@@ -12,6 +13,7 @@ import { navLinks } from "./nav-links";
  * because the menu needs state (open or closed).
  */
 export function Header() {
+  const shop = useShop();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -25,22 +27,25 @@ export function Header() {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (href: string) => {
+    const page = shopPage(shop?.slug, href);
+    return pathname === page || pathname.startsWith(`${page}/`);
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-bg/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-page items-center justify-between px-gutter">
-        <Link href="/" className="flex items-center gap-2 rounded-sm">
+        <ShopLink href="/" className="flex min-w-0 items-center gap-2 rounded-sm">
           {/* Small gold frame mark: purely decorative, so hidden from screen readers */}
-          <span aria-hidden="true" className="block size-6 rounded-[3px] border-[5px] border-gold" />
-          <span className="font-display text-2xl font-semibold">FrameQuote</span>
-        </Link>
+          <span aria-hidden="true" className="block size-6 shrink-0 rounded-[3px] border-[5px] border-gold" />
+          <span className="truncate font-display text-2xl font-semibold">{shop?.name ?? "FrameQuote"}</span>
+        </ShopLink>
 
         <nav aria-label="Main" className="hidden md:block">
           <ul className="flex items-center gap-1">
             {navLinks.map((link) => (
               <li key={link.href}>
-                <Link
+                <ShopLink
                   href={link.href}
                   aria-current={isActive(link.href) ? "page" : undefined}
                   className={cn(
@@ -49,7 +54,7 @@ export function Header() {
                   )}
                 >
                   {link.label}
-                </Link>
+                </ShopLink>
               </li>
             ))}
           </ul>
@@ -75,7 +80,7 @@ export function Header() {
           <ul className="mx-auto flex max-w-page flex-col px-gutter py-2">
             {navLinks.map((link) => (
               <li key={link.href}>
-                <Link
+                <ShopLink
                   href={link.href}
                   aria-current={isActive(link.href) ? "page" : undefined}
                   onClick={() => setMenuOpen(false)}
@@ -85,7 +90,7 @@ export function Header() {
                   )}
                 >
                   {link.label}
-                </Link>
+                </ShopLink>
               </li>
             ))}
           </ul>

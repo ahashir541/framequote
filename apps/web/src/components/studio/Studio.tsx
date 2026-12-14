@@ -1,7 +1,7 @@
 "use client";
 
+import { ShopLink } from "@/components/shop/ShopContext";
 import type { StudioMaterialsResponse } from "@framequote/types";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -11,6 +11,7 @@ import { apiFetch, type Breakdown, type QuoteRequest } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
 import { formatPKR } from "@/lib/format";
 import { checkPicture, fromUnit, isValidSize, MAX_IN, MIN_IN, sizeLabel, toUnit, type Unit } from "@/lib/print-size";
+import { FrameAdvice } from "./FrameAdvice";
 import { FramedArt, type FrameLook } from "./FramedArt";
 import { PictureUpload, type UploadedPicture } from "./PictureUpload";
 import { WallPreview } from "./WallPreview";
@@ -201,6 +202,16 @@ export function Studio() {
           <NumberField label={`Height (${unit})`} value={toUnit(heightIn, unit)} onChange={(v) => setHeightIn(fromUnit(v, unit))} />
         </fieldset>
 
+        <FrameAdvice
+          art={art ?? DEFAULT_ARTWORK}
+          mouldings={materials.mouldings}
+          mats={materials.mats}
+          onPick={(mouldingId, matId) => {
+            setMoulding(mouldingId);
+            setMat(matId);
+          }}
+        />
+
         <fieldset>
           <legend className="mb-2 font-medium">Frame</legend>
           <div className="grid grid-cols-2 gap-2">
@@ -304,7 +315,7 @@ export function Studio() {
           {tooBlurry && <p className="mt-2 text-center text-sm text-danger">Choose a smaller size or a bigger picture first.</p>}
           {added && (
             <p className="mt-2 text-center text-sm text-success">
-              Added. <Link href="/cart" className="underline">Go to cart</Link>
+              Added. <ShopLink href="/cart" className="underline">Go to cart</ShopLink>
             </p>
           )}
         </div>

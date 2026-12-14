@@ -1,13 +1,11 @@
-import Link from "next/link";
-import { buttonClasses } from "@/components/ui/Button";
+import { SiteFrame } from "@/components/layout/SiteFrame";
+import { NotFoundMessage } from "@/components/layout/NotFoundMessage";
 
+// For an address that matches no page at all, so it needs its own header and footer.
 export default function NotFound() {
   return (
-    <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-gutter py-section text-center">
-      <p className="font-display text-7xl font-semibold text-primary">404</p>
-      <h1 className="font-display text-3xl font-semibold">This frame is empty</h1>
-      <p className="text-muted">The page you are looking for does not exist or has moved.</p>
-      <Link href="/" className={buttonClasses("primary", "lg")}>Back to home</Link>
-    </div>
+    <SiteFrame>
+      <NotFoundMessage />
+    </SiteFrame>
   );
 }
