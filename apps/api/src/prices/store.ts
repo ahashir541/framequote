@@ -1,10 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import type { CatalogSource } from "../catalog/source.js";
-import { retailPaisa } from "../catalog/seed-data.js";
 import { SEED_RULES, SEED_TIERS } from "../pricing-data.js";
-
-export const PRICE_KINDS = ["frame", "mat", "glass", "hanging"] as const;
-export type PriceKind = (typeof PRICE_KINDS)[number];
+import { ITEM_KINDS, type Item, type ItemKind, type SavedItem } from "./items.js";
+import type { Photo } from "./photo.js";
 
 /** The charges that are not for one material: labour by frame size, the lowest price, and quantity discounts. */
 export type Charges = {
@@ -13,52 +11,116 @@ export type Charges = {
   discounts: { minQty: number; discountPct: number }[];
 };
 
-/** Reads and saves the price of each material. A material is found by its SKU, e.g. "mat-ivory". */
+export type ItemChanges = Pick<Partial<Item>, "pricePaisa" | "active" | "photoUrl">;
+
+/** Reads and saves everything the admin manages: materials, pictures, photos and charges. */
 export interface PriceStore {
-  /** Every saved price in paisa, by SKU. */
-  all(): Promise<Map<string, number>>;
-  /** Saves one price. Returns false if that material does not exist. */
-  set(kind: PriceKind, sku: string, paisa: number): Promise<boolean>;
+  items(): Promise<SavedItem[]>;
+  /** Returns false if the SKU is already used. */
+  add(item: Item): Promise<boolean>;
+  /** Returns false if there is no such item. */
+  change(kind: ItemKind, sku: string, changes: ItemChanges): Promise<boolean>;
+  /** Saves a photo and returns its address. */
+  savePhoto(sku: string, photo: Photo): Promise<string>;
   charges(): Promise<Charges>;
   saveCharges(charges: Charges): Promise<void>;
 }
 
-/** Keeps changed prices in memory, for tests and for running without Supabase. */
+/** Keeps everything in memory, for tests and for running without Supabase. */
 export class MemoryPriceStore implements PriceStore {
-  private prices = new Map<string, number>();
-  private saved: Charges = {
+  private saved = new Map<string, SavedItem>();
+  private savedCharges: Charges = {
     minPricePaisa: SEED_RULES.minPricePaisa,
     labour: SEED_RULES.labourBands,
     discounts: SEED_TIERS.filter((t) => t.kind === "retail").map(({ minQty, discountPct }) => ({ minQty, discountPct })),
   };
 
-  async all() {
-    return this.prices;
+  async items() {
+    return [...this.saved.values()];
   }
 
-  async set(_kind: PriceKind, sku: string, paisa: number) {
-    this.prices.set(sku, paisa);
+  async add(item: Item) {
+    if (this.saved.has(item.sku)) return false;
+    this.saved.set(item.sku, item);
     return true;
   }
 
+  async change(kind: ItemKind, sku: string, changes: ItemChanges) {
+    this.saved.set(sku, { kind, sku, ...this.saved.get(sku), ...changes });
+    return true;
+  }
+
+  async savePhoto(_sku: string, photo: Photo) {
+    return `data:${photo.type};base64,${photo.bytes.toString("base64")}`;
+  }
+
   async charges() {
-    return this.saved;
+    return this.savedCharges;
   }
 
   async saveCharges(charges: Charges) {
-    this.saved = charges;
+    this.savedCharges = charges;
   }
 }
 
-// Which database table and column holds each kind of price.
-const TABLES: Record<PriceKind, { table: string; column: string }> = {
-  frame: { table: "frame_mouldings", column: "price_per_ft_paisa" },
-  mat: { table: "matboards", column: "price_per_sqft_paisa" },
-  glass: { table: "glazing", column: "price_per_sqft_paisa" },
-  hanging: { table: "hardware", column: "fee_paisa" },
+const COMMON = { sku: "sku", name: "name", active: "is_active" };
+
+/** Which database table holds each kind of item, and the column for each field. */
+export const TABLES: Record<ItemKind, { table: string; columns: Partial<Record<keyof Item, string>> }> = {
+  frame: {
+    table: "frame_mouldings",
+    columns: {
+      ...COMMON,
+      pricePaisa: "price_per_ft_paisa",
+      photoUrl: "photo_url",
+      hex: "hex",
+      description: "description",
+      faceWidthMm: "face_width_mm",
+      depthMm: "depth_mm",
+      material: "material",
+      colour: "colour",
+      style: "style",
+      finish: "finish",
+      addedOn: "added_on",
+    },
+  },
+  mat: { table: "matboards", columns: { ...COMMON, pricePaisa: "price_per_sqft_paisa", photoUrl: "photo_url", hex: "hex" } },
+  glass: { table: "glazing", columns: { ...COMMON, pricePaisa: "price_per_sqft_paisa", description: "description" } },
+  hanging: { table: "hardware", columns: { ...COMMON, pricePaisa: "fee_paisa" } },
+  picture: { table: "artworks", columns: { ...COMMON, photoUrl: "photo_url" } },
 };
 
-/** Keeps prices in the Supabase tables that quotes and orders are calculated from. */
+/** Turns our field names into database column names. Fields with no value are left out. */
+export function toRow(kind: ItemKind, item: Partial<Item>): Record<string, unknown> {
+  const row: Record<string, unknown> = {};
+  for (const [field, column] of Object.entries(TABLES[kind].columns)) {
+    const value = item[field as keyof Item];
+    if (value !== undefined) row[column] = value;
+  }
+  return row;
+}
+
+/** A new row also needs the columns that the website does not show. */
+export function toNewRow(item: Item): Record<string, unknown> {
+  const row = toRow(item.kind, item);
+  if (item.kind === "frame") row.rebate_depth_mm = Math.max(1, Math.round(item.depthMm! / 2)); // the first frames use half the depth too
+  if (item.kind === "mat") row.colour = item.name.toLowerCase();
+  return row;
+}
+
+/** Turns a database row back into our field names. Empty columns are left out. */
+export function fromRow(kind: ItemKind, row: Record<string, unknown>): SavedItem {
+  const item: Record<string, unknown> = { kind };
+  for (const [field, column] of Object.entries(TABLES[kind].columns)) {
+    if (row[column] !== null && row[column] !== undefined) item[field] = row[column];
+  }
+  return item as SavedItem;
+}
+
+const PHOTO_BUCKET = "shop-photos";
+const ALREADY_EXISTS = "23505"; // Postgres code for a repeated key
+
+/** Keeps items in the Supabase tables that quotes and orders are calculated from, and photos in Supabase Storage. */
 export class SupabasePriceStore implements PriceStore {
   private db;
 
@@ -66,23 +128,38 @@ export class SupabasePriceStore implements PriceStore {
     this.db = createClient(url, serviceRoleKey, { auth: { persistSession: false } });
   }
 
-  async all() {
-    const prices = new Map<string, number>();
-    const results = await Promise.all(
-      Object.values(TABLES).map(async ({ table, column }) => ({ column, ...(await this.db.from(table).select(`sku, ${column}`)) })),
+  async items() {
+    const lists = await Promise.all(
+      ITEM_KINDS.map(async (kind) => {
+        const { table, columns } = TABLES[kind];
+        const { data, error } = await this.db.from(table).select(Object.values(columns).join(", ")).order("sku");
+        if (error) throw error;
+        return (data as unknown as Record<string, unknown>[]).map((row) => fromRow(kind, row));
+      }),
     );
-    for (const { column, data, error } of results) {
-      if (error) throw error;
-      for (const row of data as unknown as Record<string, string | number>[]) prices.set(String(row.sku), Number(row[column]));
-    }
-    return prices;
+    return lists.flat();
   }
 
-  async set(kind: PriceKind, sku: string, paisa: number) {
-    const { table, column } = TABLES[kind];
-    const { data, error } = await this.db.from(table).update({ [column]: paisa }).eq("sku", sku).select("sku");
+  async add(item: Item) {
+    const { error } = await this.db.from(TABLES[item.kind].table).insert(toNewRow(item));
+    if (error?.code === ALREADY_EXISTS) return false;
+    if (error) throw error;
+    return true;
+  }
+
+  async change(kind: ItemKind, sku: string, changes: ItemChanges) {
+    const { data, error } = await this.db.from(TABLES[kind].table).update(toRow(kind, changes)).eq("sku", sku).select("sku");
     if (error) throw error;
     return data.length === 1;
+  }
+
+  async savePhoto(sku: string, photo: Photo) {
+    // A new name every time, so browsers never show the old photo.
+    const path = `${sku}-${randomUUID()}.${photo.type.split("/")[1]}`;
+    const bucket = this.db.storage.from(PHOTO_BUCKET);
+    const { error } = await bucket.upload(path, photo.bytes, { contentType: photo.type });
+    if (error) throw error;
+    return bucket.getPublicUrl(path).data.publicUrl;
   }
 
   private async latestRules() {
@@ -119,37 +196,4 @@ export class SupabasePriceStore implements PriceStore {
     });
     if (error) throw error;
   }
-}
-
-/** The same catalog, but with the saved prices, so every page shows what checkout will charge for. */
-export function withSavedPrices(source: CatalogSource, store: PriceStore): CatalogSource {
-  return {
-    async listProducts() {
-      const [products, prices, { discounts }] = await Promise.all([source.listProducts(), store.all(), store.charges()]);
-      const quantityBreaks = [{ minQty: 1, discountPercent: 0 }, ...discounts.map((d) => ({ minQty: d.minQty, discountPercent: d.discountPct }))];
-      const rows = products.map((row) => ({ ...row, quantityBreaks }));
-      return rows.map((row) => {
-        const pricePerFtPaisa = prices.get(row.id);
-        if (pricePerFtPaisa === undefined || pricePerFtPaisa === row.pricePerFtPaisa) return row;
-        // The ready-made sizes are priced from the same per-foot price.
-        const sizes = row.sizes.map((size) => {
-          const pricePaisa = retailPaisa(size, pricePerFtPaisa);
-          return { ...size, pricePaisa, wholesalePricePaisa: pricePaisa * 0.8 };
-        });
-        return { ...row, pricePerFtPaisa, sizes };
-      });
-    },
-    async listMats() {
-      const [rows, prices] = await Promise.all([source.listMats(), store.all()]);
-      return rows.map((row) => ({ ...row, pricePerSqftPaisa: prices.get(row.id) ?? row.pricePerSqftPaisa }));
-    },
-    async listGlazing() {
-      const [rows, prices] = await Promise.all([source.listGlazing(), store.all()]);
-      return rows.map((row) => ({ ...row, pricePerSqftPaisa: prices.get(row.id) ?? row.pricePerSqftPaisa }));
-    },
-    async listHardware() {
-      const [rows, prices] = await Promise.all([source.listHardware(), store.all()]);
-      return rows.map((row) => ({ ...row, feePaisa: prices.get(row.id) ?? row.feePaisa }));
-    },
-  };
 }

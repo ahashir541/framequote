@@ -157,6 +157,17 @@ export function Studio() {
                 style={{ background: artBackground(artUrl(a.id)) }}
               />
             ))}
+            {materials.pictures.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                title={p.name}
+                aria-label={p.name}
+                onClick={() => setArt(p.photoUrl)}
+                className={`size-16 shrink-0 rounded-full bg-cover bg-center ring-offset-2 transition hover:scale-110 ${art === p.photoUrl ? "ring-2 ring-primary" : ""}`}
+                style={{ background: artBackground(p.photoUrl) }}
+              />
+            ))}
           </div>
         </div>
         <PictureUpload
@@ -194,7 +205,7 @@ export function Studio() {
           <div className="grid grid-cols-2 gap-2">
             {materials.mouldings.map((x) => (
               <button key={x.id} className={chip(x.id === moulding)} onClick={() => setMoulding(x.id)}>
-                <span className="mr-2 inline-block h-4 w-4 rounded-sm align-middle" style={{ background: x.swatch.base }} />
+                <Swatch colour={x.swatch.base} photoUrl={x.photoUrl} />
                 {x.name}
               </button>
             ))}
@@ -207,7 +218,7 @@ export function Studio() {
             <button className={chip(!mat)} onClick={() => setMat("")}>No mat</button>
             {materials.mats.map((x) => (
               <button key={x.id} className={chip(x.id === mat)} onClick={() => setMat(x.id)}>
-                <span className="mr-2 inline-block h-4 w-4 rounded-sm border border-border align-middle" style={{ background: x.hex }} />
+                <Swatch colour={x.hex} photoUrl={x.photoUrl} />
                 {x.name}
               </button>
             ))}
@@ -298,6 +309,16 @@ export function Studio() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** The small square on a frame or border button: its photo if the admin added one, otherwise its colour. */
+function Swatch({ colour, photoUrl }: { colour: string; photoUrl?: string }) {
+  return (
+    <span
+      className={cn("mr-2 inline-block rounded-sm border border-border bg-cover bg-center align-middle", photoUrl ? "size-9" : "size-4")}
+      style={{ backgroundColor: colour, backgroundImage: photoUrl && `url("${photoUrl}")` }}
+    />
   );
 }
 
