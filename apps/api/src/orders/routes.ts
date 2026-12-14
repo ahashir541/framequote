@@ -16,6 +16,7 @@ const CreateOrder = z
       address: z.string().trim().min(5).max(300),
       city: z.string().trim().min(2).max(60),
     }),
+    notes: z.string().trim().max(300).optional(), // for the shop, for example "Please call before delivery"
     payment: z.enum(["cod", "bank_transfer"]),
     items: z.array(QuoteRequest.extend({ label: z.string().max(120) })).min(1).max(20),
     gift: z
@@ -56,7 +57,7 @@ export function ordersRouter(load: LoadPricingData, store: OrderStore, adminOnly
   router.post("/orders", async (req, res, next) => {
     const parsed = CreateOrder.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid order", issues: parsed.error.issues });
-    const { customer, payment, items, gift, expectedTotalPaisa } = parsed.data;
+    const { customer, notes, payment, items, gift, expectedTotalPaisa } = parsed.data;
 
     try {
       const priced: OrderItem[] = [];
@@ -78,6 +79,7 @@ export function ordersRouter(load: LoadPricingData, store: OrderStore, adminOnly
         phone: customer.phone,
         address: customer.address,
         city: customer.city,
+        notes,
         payment,
         items: priced,
         totalPaisa,

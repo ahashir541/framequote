@@ -18,7 +18,7 @@ export function supabaseCaller(url: string, serviceRoleKey: string): CallFunctio
 
 /**
  * Keeps one shop's orders in the orders, order_items and status_history tables.
- * The SQL is in supabase/migrations/20261214000007_shops.sql.
+ * The SQL is in supabase/migrations: 20261214000007_shops.sql and 20261214000008_order_notes.sql.
  */
 export class SupabaseOrderStore implements OrderStore {
   constructor(

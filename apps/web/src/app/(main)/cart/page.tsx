@@ -48,6 +48,7 @@ export default function CartPage() {
         method: "POST",
         json: {
           customer: { name: f.name, phone: f.phone, address: f.address, city: f.city },
+          notes: f.notes || undefined,
           payment: f.payment,
           // Only ids and sizes are sent. The server works out every price again.
           items: items.map((item) => ({ ...item.request, label: item.label })),
@@ -111,6 +112,10 @@ export default function CartPage() {
           <Input name="phone" label="Phone" placeholder="03XX-XXXXXXX" required pattern="03\d{2}-?\d{7}" hint="We use it for delivery and tracking." />
           <Input name="address" label="Address" required minLength={5} />
           <Input name="city" label="City" required />
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            Notes for the shop (optional)
+            <textarea name="notes" maxLength={300} rows={2} placeholder="For example: please call before delivery" className="rounded-lg border border-muted bg-surface p-3 text-base placeholder:text-muted" />
+          </label>
           <fieldset className="flex gap-4 text-sm">
             <legend className="mb-1 font-medium">Payment</legend>
             <label><input type="radio" name="payment" value="cod" defaultChecked /> Cash on delivery</label>
