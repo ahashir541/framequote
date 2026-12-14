@@ -11,7 +11,7 @@ export type Charges = {
   discounts: { minQty: number; discountPct: number }[];
 };
 
-export type ItemChanges = Pick<Partial<Item>, "pricePaisa" | "active" | "photoUrl">;
+export type ItemChanges = Partial<Omit<Item, "kind" | "sku" | "addedOn">>;
 
 /** Reads and saves everything the admin manages: materials, pictures, photos and charges. */
 export interface PriceStore {
@@ -97,13 +97,14 @@ export function toRow(kind: ItemKind, item: Partial<Item>): Record<string, unkno
     const value = item[field as keyof Item];
     if (value !== undefined) row[column] = value;
   }
+  // The groove that holds the picture is half the depth, like in the first frames.
+  if (item.depthMm !== undefined) row.rebate_depth_mm = Math.max(1, Math.round(item.depthMm / 2));
   return row;
 }
 
-/** A new row also needs the columns that the website does not show. */
+/** A new border also needs the colour column, which the website does not show. */
 export function toNewRow(item: Item): Record<string, unknown> {
   const row = toRow(item.kind, item);
-  if (item.kind === "frame") row.rebate_depth_mm = Math.max(1, Math.round(item.depthMm! / 2)); // the first frames use half the depth too
   if (item.kind === "mat") row.colour = item.name.toLowerCase();
   return row;
 }
