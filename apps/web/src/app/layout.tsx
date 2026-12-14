@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { Inter, Noto_Nastaliq_Urdu, Playfair_Display } from "next/font/google";
-import { Footer } from "@/components/layout/Footer";
-import { Header } from "@/components/layout/Header";
 import "./globals.css";
 
 // next/font downloads the fonts at build time and serves them from our own site,
@@ -56,11 +54,7 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        <Header />
-        <main id="main" className="flex-1">
-          {children}
-        </main>
-        <Footer />
+        {children}
       </body>
     </html>
   );

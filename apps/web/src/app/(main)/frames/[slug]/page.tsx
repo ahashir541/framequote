@@ -1,5 +1,5 @@
+import { ShopLink } from "@/components/shop/ShopContext";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FrameGallery } from "@/components/catalog/FrameGallery";
 import { SizePicker } from "@/components/catalog/SizePicker";
@@ -9,18 +9,24 @@ import { capitalise, mmToInchesLabel } from "@/lib/format";
 
 type FramePageProps = {
   // In Next.js 15 route params arrive as a Promise.
-  params: Promise<{ slug: string }>;
+  params: Promise<{ slug: string; shop?: string }>;
 };
 
+/** The frame in the address, from the shop in the address. */
+async function getFrame(params: FramePageProps["params"]) {
+  const { slug, shop } = await params;
+  return getProduct(slug, shop);
+}
+
 export async function generateMetadata({ params }: FramePageProps): Promise<Metadata> {
-  const frame = await getProduct((await params).slug);
+  const frame = await getFrame(params);
   if (!frame) return { title: "Frame not found" };
   return { title: `${frame.name} frame`, description: frame.description };
 }
 
 // /frames/<slug>: one frame from the API with its gallery, specs, sizes and quantity prices.
 export default async function FramePage({ params }: FramePageProps) {
-  const frame = await getProduct((await params).slug);
+  const frame = await getFrame(params);
   if (!frame) notFound(); // shows the 404 page for an unknown slug
 
   const specs = [
@@ -34,9 +40,9 @@ export default async function FramePage({ params }: FramePageProps) {
   return (
     <div className="mx-auto max-w-page px-gutter py-6 md:py-10">
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link href="/frames" className="rounded-sm hover:underline">
+        <ShopLink href="/frames" className="rounded-sm hover:underline">
           Frames
-        </Link>
+        </ShopLink>
         <span aria-hidden="true"> / </span>
         <span aria-current="page">{frame.name}</span>
       </nav>

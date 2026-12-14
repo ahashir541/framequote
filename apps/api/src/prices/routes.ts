@@ -1,6 +1,5 @@
-import { Router, type Response } from "express";
+import { Router, type RequestHandler, type Response } from "express";
 import { z } from "zod";
-import { adminOnly } from "../admin-only.js";
 import { COLOURS, MATERIALS, STYLES } from "../catalog/query.js";
 import type { CatalogSource } from "../catalog/source.js";
 import type { Item } from "./items.js";
@@ -125,7 +124,7 @@ async function listItems(catalog: CatalogSource): Promise<Item[]> {
   ];
 }
 
-export function pricesRouter(catalog: CatalogSource, store: PriceStore) {
+export function pricesRouter(catalog: CatalogSource, store: PriceStore, adminOnly: RequestHandler) {
   const router = Router();
 
   router.get("/admin/items", adminOnly, async (_req, res) => {

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { MaterialsTab } from "@/components/admin/MaterialsTab";
+import { ShopsTab } from "@/components/admin/ShopsTab";
+import { ShopLink, useShop } from "@/components/shop/ShopContext";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { forgetLogin, savedLogin, saveLogin, type AdminHeaders } from "@/lib/admin-login";
@@ -32,10 +34,11 @@ function nextStages(s: OrderStage): OrderStage[] {
 }
 
 export default function AdminPage() {
+  const shop = useShop(); // undefined for the main admin
   const [login, setLogin] = useState<AdminHeaders>();
   const [orders, setOrders] = useState<AdminOrder[]>();
   const [error, setError] = useState<string>();
-  const [tab, setTab] = useState<"orders" | "materials">("orders");
+  const [tab, setTab] = useState<"orders" | "materials" | "shops">("orders");
   const [notify, setNotify] = useState<AdminOrder>();
 
   const load = useCallback(async (headers: AdminHeaders) => {
@@ -95,7 +98,14 @@ export default function AdminPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex items-center justify-between">
-        <h1 className="font-display text-3xl">Admin panel</h1>
+        <div>
+          <h1 className="font-display text-3xl">Admin panel</h1>
+          {shop && (
+            <p className="text-sm text-muted">
+              Your shop&apos;s address: <ShopLink href="/" className="underline">/s/{shop.slug}</ShopLink>
+            </p>
+          )}
+        </div>
         <div className="flex gap-2">
           {tab === "orders" && <Button variant="ghost" onClick={() => load(login)}>Refresh</Button>}
           <Button variant="ghost" onClick={logOut}>Log out</Button>
@@ -104,8 +114,11 @@ export default function AdminPage() {
       <div className="mt-4 flex gap-2">
         <Button size="sm" variant={tab === "orders" ? "primary" : "secondary"} aria-pressed={tab === "orders"} onClick={() => setTab("orders")}>Orders</Button>
         <Button size="sm" variant={tab === "materials" ? "primary" : "secondary"} aria-pressed={tab === "materials"} onClick={() => setTab("materials")}>Materials and prices</Button>
+        {!shop && <Button size="sm" variant={tab === "shops" ? "primary" : "secondary"} aria-pressed={tab === "shops"} onClick={() => setTab("shops")}>Shops</Button>}
       </div>
-      {tab === "materials" ? <MaterialsTab adminHeaders={login} /> : <>
+      {tab === "materials" && <MaterialsTab adminHeaders={login} />}
+      {tab === "shops" && <ShopsTab adminHeaders={login} />}
+      {tab === "orders" && <>
       {orders && (
         <div className="mt-6 grid gap-4 sm:grid-cols-4">
           {[

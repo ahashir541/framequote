@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ShopLink } from "@/components/shop/ShopContext";
 import { Badge } from "@/components/ui/Badge";
 import type { FrameProduct } from "@framequote/types";
 import { formatPKR } from "@/lib/format";
@@ -29,9 +29,9 @@ export function FrameCard({ frame, artwork = 0, headingLevel: Heading = "h3" }: 
       </div>
       <Heading className="mt-3 font-display text-lg leading-snug font-semibold">
         {/* The ::after makes the whole card clickable */}
-        <Link href={`/frames/${frame.slug}`} className="rounded-sm after:absolute after:inset-0 after:content-['']">
+        <ShopLink href={`/frames/${frame.slug}`} className="rounded-sm after:absolute after:inset-0 after:content-['']">
           {frame.name}
-        </Link>
+        </ShopLink>
       </Heading>
       <p className="text-sm text-muted">
         <span className="capitalize">{frame.material}</span> · {frame.faceWidthMm} mm face
