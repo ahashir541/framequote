@@ -29,6 +29,12 @@ describe("AI frame advice", () => {
     expect(res.body.suggestions).toEqual([{ mouldingId: "mld-golden-crystal", matId: null, reason: "y" }]);
   });
 
+  it("reads an answer inside ```json marks", async () => {
+    const fenced = '```json\n{"suggestions":[{"mouldingId":"mld-golden-crystal","matId":null,"reason":"ok"}]}\n```';
+    const res = await request(appWith(async () => fenced)).post("/ai/frame-advice").send({ image });
+    expect(res.status).toBe(200);
+  });
+
   it("returns 503 when the AI fails", async () => {
     const res = await request(appWith(async () => { throw new Error("timeout"); })).post("/ai/frame-advice").send({ image });
     expect(res.status).toBe(503);

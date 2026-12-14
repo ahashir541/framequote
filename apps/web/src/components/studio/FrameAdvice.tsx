@@ -1,7 +1,7 @@
 "use client";
 
 import type { StudioMat, StudioMoulding } from "@framequote/types";
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { averageColour } from "@/lib/average-colour";
 import { adviseFrames } from "@/lib/frame-advice";
 import { apiFetch } from "@/lib/client-api";
@@ -37,22 +37,28 @@ export function FrameAdvice({ art, mouldings, mats, onPick }: Props) {
   const [ai, setAi] = useState<AiSuggestion[]>();
   const [aiState, setAiState] = useState<"idle" | "loading" | "failed">("idle");
 
+  const currentArt = useRef(art);
+
   async function askAi() {
     setAiState("loading");
     setAi(undefined);
     try {
       const image = await shrink(art);
       const r = await apiFetch<{ suggestions: AiSuggestion[] }>("/ai/frame-advice", { method: "POST", json: { image, wallHex } });
+      if (currentArt.current !== art) return; // the customer changed the picture while waiting
       setAi(r.suggestions);
       setAiState("idle");
     } catch {
-      setAiState("failed"); // fall back to the colour rules below
+      if (currentArt.current === art) setAiState("failed"); // fall back to the colour rules below
     }
   }
 
   useEffect(() => {
     let stale = false; // a slow answer for an older picture must not win
     setError(undefined);
+    currentArt.current = art;
+    setAi(undefined); // the old advice was for the old picture
+    setAiState("idle");
     averageColour(art)
       .then((hex) => !stale && setPictureHex(hex))
       .catch((e: Error) => !stale && setError(e.message));
