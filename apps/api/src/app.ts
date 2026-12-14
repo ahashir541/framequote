@@ -44,7 +44,7 @@ function defaultOrderStore(): OrderStore {
 export function createApp({ catalogSource = seedCatalogSource, prices = defaultPriceStore(), orders = defaultOrderStore(), ...options }: AppOptions = {}) {
   const app = express();
   const catalog = withSavedPrices(catalogSource, prices);
-  const loadPricing = options.loadPricing ?? (process.env.SUPABASE_URL ? loadFromSupabase : loadFromCatalog(catalog));
+  const loadPricing = options.loadPricing ?? (process.env.SUPABASE_URL ? loadFromSupabase : loadFromCatalog(catalog, () => prices.charges()));
 
   // Behind a host's proxy every visitor seems to have the proxy's IP address, which would break the
   // tracking limit. TRUST_PROXY is how many proxies are in front of us (0 = none, for local use).

@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Buyer, Materials, PriceRules } from "@framequote/pricing";
 import type { CatalogSource } from "./catalog/source.js";
+import type { Charges } from "./prices/store.js";
 
 export interface MaterialIds {
   mouldingSku: string;
@@ -55,7 +56,7 @@ export const loadFromSupabase: LoadPricingData = async (ids) => {
 };
 
 // Same rules and tiers as supabase/seed.sql, used when Supabase is not configured.
-const SEED_RULES = {
+export const SEED_RULES = {
   id: 1,
   wasteFactor: 0.1,
   minPricePaisa: 100000,
@@ -66,7 +67,7 @@ const SEED_RULES = {
     { maxUi: 1000, paisa: 120000 },
   ],
 };
-const SEED_TIERS: Buyer["tiers"] = [
+export const SEED_TIERS: Buyer["tiers"] = [
   { kind: "retail", tier: null, minQty: 5, discountPct: 5 },
   { kind: "retail", tier: null, minQty: 10, discountPct: 8 },
   { kind: "wholesale", tier: 1, minQty: 10, discountPct: 15 },
@@ -75,7 +76,7 @@ const SEED_TIERS: Buyer["tiers"] = [
 ];
 
 /** Reads materials from the in-memory catalog (the same rows the studio shows). */
-export function loadFromCatalog(source: CatalogSource): LoadPricingData {
+export function loadFromCatalog(source: CatalogSource, loadCharges?: () => Promise<Charges>): LoadPricingData {
   return async (ids) => {
     const [products, mats, glazing, hardware] = await Promise.all([
       source.listProducts(),
@@ -92,6 +93,7 @@ export function loadFromCatalog(source: CatalogSource): LoadPricingData {
     const hw = find(hardware, ids.hardwareSku);
     if (!m || (ids.matSku && !mat) || (ids.glazingSku && !gl) || (ids.hardwareSku && !hw)) return null;
 
+    const charges = await loadCharges?.();
     return {
       materials: {
         moulding: { faceWidthMm: m.faceWidthMm, pricePerFtPaisa: m.pricePerFtPaisa },
@@ -99,8 +101,10 @@ export function loadFromCatalog(source: CatalogSource): LoadPricingData {
         glazing: gl && { pricePerSqftPaisa: gl.pricePerSqftPaisa },
         hardware: hw && { feePaisa: hw.feePaisa },
       },
-      rules: SEED_RULES,
-      tiers: SEED_TIERS,
+      rules: charges ? { ...SEED_RULES, minPricePaisa: charges.minPricePaisa, labourBands: charges.labour } : SEED_RULES,
+      tiers: charges
+        ? [...SEED_TIERS.filter((t) => t.kind !== "retail"), ...charges.discounts.map((d) => ({ ...d, kind: "retail" as const, tier: null }))]
+        : SEED_TIERS,
     };
   };
 }
