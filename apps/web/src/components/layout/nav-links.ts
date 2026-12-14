@@ -5,4 +5,5 @@ export const navLinks = [
   { href: "/quiz", label: "Frame match" },
   { href: "/track", label: "Track order" },
   { href: "/cart", label: "Cart" },
+  { href: "/admin", label: "Admin" },
 ] as const;

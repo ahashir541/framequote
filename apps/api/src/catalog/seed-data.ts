@@ -25,16 +25,18 @@ export const STANDARD_SIZES = [
   { id: "24x36", widthIn: 24, heightIn: 36 },
 ].map((size) => ({ ...size, label: `${size.widthIn} × ${size.heightIn} in` }));
 
-/**
- * Builds the size list for one frame. Retail price grows with the perimeter
- * (more moulding), rounded to Rs 10. Wholesale is 80% of retail.
- */
+/** Retail price of one ready-made size. It grows with the perimeter (more moulding), rounded to Rs 10. */
+export function retailPaisa(size: { widthIn: number; heightIn: number }, pricePerFtPaisa: number): number {
+  const perimeterIn = 2 * (size.widthIn + size.heightIn);
+  return Math.round((450 + (perimeterIn * pricePerFtPaisa) / 1000) / 10) * 1000;
+}
+
+/** Builds the size list for one frame. Wholesale is 80% of retail. */
 function sizes(rupeesPerInch: number, largestSizeId: string): SizeRow[] {
   const lastIndex = STANDARD_SIZES.findIndex((size) => size.id === largestSizeId);
   return STANDARD_SIZES.slice(0, lastIndex + 1).map((size) => {
-    const perimeterIn = 2 * (size.widthIn + size.heightIn);
-    const rupees = Math.round((450 + perimeterIn * rupeesPerInch) / 10) * 10;
-    return { ...size, pricePaisa: rupees * 100, wholesalePricePaisa: rupees * 80 };
+    const pricePaisa = retailPaisa(size, rupeesPerInch * 1000);
+    return { ...size, pricePaisa, wholesalePricePaisa: pricePaisa * 0.8 };
   });
 }
 

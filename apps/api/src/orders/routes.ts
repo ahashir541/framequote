@@ -1,6 +1,7 @@
-import { Router, type RequestHandler } from "express";
+import { Router } from "express";
 import { z } from "zod";
 import { PricingError, price } from "@framequote/pricing";
+import { adminOnly } from "../admin-only.js";
 import type { LoadPricingData } from "../pricing-data.js";
 import { QuoteRequest } from "../routes/pricing.js";
 import { Phone } from "./phone.js";
@@ -96,15 +97,6 @@ export function ordersRouter(load: LoadPricingData, store: OrderStore, webOrigin
     const { from, to, message, photo } = order.gift;
     res.json({ from, to, message, photo, code: order.code, delivered: order.status === "delivered" });
   });
-
-  // Admin routes: a shared key for the demo (Supabase Auth replaces this later).
-  const adminOnly: RequestHandler = (req, res, next) => {
-    // No ADMIN_KEY set means admin is switched off, never a built-in default.
-    const key = process.env.ADMIN_KEY;
-    if (!key) return res.status(503).json({ error: "Admin is not configured" });
-    if (req.get("x-admin-key") !== key) return res.status(401).json({ error: "Admin key required" });
-    next();
-  };
 
   router.get("/admin/orders", adminOnly, async (_req, res) => {
     const orders = await store.list();
