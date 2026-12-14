@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { apiFetch } from "@/lib/client-api";
 import { formatPKR } from "@/lib/format";
+import { ChargesForm } from "./ChargesForm";
 
 type PriceRow = { kind: "frame" | "mat" | "glass" | "hanging"; sku: string; name: string; unit: string; pricePaisa: number };
 
@@ -42,6 +43,7 @@ export function PricesTab({ adminKey }: { adminKey: string }) {
             </ul>
           </section>
         ))}
+        <ChargesForm adminKey={adminKey} />
       </div>
     </>
   );
