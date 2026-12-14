@@ -1,4 +1,5 @@
 import { Router, type RequestHandler } from "express";
+import { aiRouter } from "../ai/routes.js";
 import { createCatalogRouter } from "../catalog/routes.js";
 import type { CatalogSource } from "../catalog/source.js";
 import { ordersRouter } from "../orders/routes.js";
@@ -32,5 +33,6 @@ export function shopRouter({ name, webUrl, catalog, loadPricing, prices, orders,
   router.use(ordersRouter(loadPricing, orders, adminOnly, { name, webUrl }));
   router.use(trackingRouter(orders));
   router.use(pricesRouter(catalog, prices, adminOnly));
+  router.use(aiRouter(catalog));
   return router;
 }
