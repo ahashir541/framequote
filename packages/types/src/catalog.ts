@@ -40,6 +40,7 @@ export type FrameProduct = {
   quantityBreaks: QuantityBreak[];
   bestSeller: boolean;
   addedOn: string; // ISO date
+  photoUrl?: string; // a real photo, if the admin added one
 };
 
 /** Response of GET /api/v1/catalog/products */
@@ -66,15 +67,18 @@ export type StudioMoulding = {
   faceWidthMm: number;
   pricePerFtPaisa: number;
   swatch: { light: string; base: string; dark: string };
+  photoUrl?: string;
 };
 
-export type StudioMat = { id: string; name: string; hex: string; pricePerSqftPaisa: number };
+export type StudioMat = { id: string; name: string; hex: string; pricePerSqftPaisa: number; photoUrl?: string };
 export type StudioGlazing = { id: string; name: string; description: string; pricePerSqftPaisa: number };
 export type StudioHardware = { id: string; name: string; feePaisa: number };
+export type StudioPicture = { id: string; name: string; photoUrl: string };
 
 export type StudioMaterialsResponse = {
   mouldings: StudioMoulding[];
   mats: StudioMat[];
   glazing: StudioGlazing[];
   hardware: StudioHardware[];
+  pictures: StudioPicture[]; // added by the admin
 };

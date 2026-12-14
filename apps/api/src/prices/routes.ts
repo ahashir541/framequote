@@ -1,60 +1,126 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import { z } from "zod";
 import { adminOnly } from "../admin-only.js";
+import { COLOURS, MATERIALS, STYLES } from "../catalog/query.js";
 import type { CatalogSource } from "../catalog/source.js";
-import { PRICE_KINDS, type PriceKind, type PriceStore } from "./store.js";
-
-export type PriceRow = { kind: PriceKind; sku: string; name: string; unit: string; pricePaisa: number };
+import type { Item } from "./items.js";
+import { PhotoInput } from "./photo.js";
+import type { PriceStore } from "./store.js";
 
 // Whole rupees from Rs 1 to Rs 100,000, so a typing mistake cannot make a frame free.
-const Paisa = z.number().int().min(100).max(10_000_000).multipleOf(100);
-const NewPrice = z.object({ pricePaisa: Paisa }).strict();
+const PRICE_MESSAGE = "The price must be a whole number from Rs 1 to Rs 100,000";
+const Paisa = z.number(PRICE_MESSAGE).int(PRICE_MESSAGE).min(100, PRICE_MESSAGE).max(10_000_000, PRICE_MESSAGE).multipleOf(100, PRICE_MESSAGE);
 
-const NewCharges = z
-  .object({
-    minPricePaisa: Paisa,
-    labour: z.array(z.object({ maxUi: z.number(), paisa: Paisa }).strict()),
-    discounts: z.array(z.object({ minQty: z.number(), discountPct: z.number().int().min(0).max(50) }).strict()),
-  })
-  .strict();
+const Name = z
+  .string()
+  .trim()
+  .min(2, "The name is too short")
+  .max(40, "The name is too long")
+  .regex(/[a-z0-9]/i, "The name needs English letters or numbers");
+const Hex = z.string().regex(/^#[0-9a-f]{6}$/i, "Choose a colour").toLowerCase();
+const Description = z.string().trim().max(300, "The description is too long").default("");
 
-/** Everything on sale that has a price. "No glazing" is left out: it always costs nothing. */
-async function listPrices(catalog: CatalogSource): Promise<PriceRow[]> {
-  const [frames, mats, glass, hanging] = await Promise.all([
+const NewItem = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("frame"),
+    name: Name,
+    pricePaisa: Paisa,
+    hex: Hex,
+    faceWidthMm: z.number().int().min(5, "The width must be 5 to 150 mm").max(150, "The width must be 5 to 150 mm"),
+    depthMm: z.number().int().min(5, "The depth must be 5 to 100 mm").max(100, "The depth must be 5 to 100 mm"),
+    material: z.enum(MATERIALS),
+    colour: z.enum(COLOURS),
+    style: z.enum(STYLES),
+    finish: z.string().trim().min(2, "Write the finish, for example Matte black").max(60),
+    description: Description,
+    photo: PhotoInput.optional(),
+  }),
+  z.strictObject({ kind: z.literal("mat"), name: Name, pricePaisa: Paisa, hex: Hex, photo: PhotoInput.optional() }),
+  z.strictObject({ kind: z.literal("glass"), name: Name, pricePaisa: Paisa, description: Description }),
+  z.strictObject({ kind: z.literal("hanging"), name: Name, pricePaisa: Paisa }),
+  z.strictObject({ kind: z.literal("picture"), name: Name, photo: PhotoInput }),
+]);
+
+const Changes = z.strictObject({ pricePaisa: Paisa.optional(), active: z.boolean().optional(), photo: PhotoInput.optional() });
+
+const NewCharges = z.strictObject({
+  minPricePaisa: Paisa,
+  labour: z.array(z.strictObject({ maxUi: z.number(), paisa: Paisa })),
+  discounts: z.array(z.strictObject({ minQty: z.number(), discountPct: z.number().int().min(0).max(50) })),
+});
+
+const SKU_START = { frame: "mld", mat: "mat", glass: "glz", hanging: "hw", picture: "art" } as const;
+const HAS_PHOTO = ["frame", "mat", "picture"];
+
+/** Makes the SKU from the name: a frame called "Royal Oak" becomes "mld-royal-oak". */
+const makeSku = (kind: Item["kind"], name: string) =>
+  `${SKU_START[kind]}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+
+const sendInvalid = (res: Response, error: z.ZodError) => res.status(400).json({ error: error.issues[0].message });
+
+/** Everything the admin can manage, hidden items too. "No glazing" is left out: it always costs nothing. */
+async function listItems(catalog: CatalogSource): Promise<Item[]> {
+  const [frames, mats, glass, hanging, pictures] = await Promise.all([
     catalog.listProducts(),
     catalog.listMats(),
     catalog.listGlazing(),
     catalog.listHardware(),
+    catalog.listPictures?.() ?? [],
   ]);
-  const onSale = <T extends { active: boolean }>(rows: T[]) => rows.filter((row) => row.active);
   return [
-    ...onSale(frames).map((r) => ({ kind: "frame" as const, sku: r.id, name: r.name, unit: "per foot", pricePaisa: r.pricePerFtPaisa })),
-    ...onSale(mats).map((r) => ({ kind: "mat" as const, sku: r.id, name: r.name, unit: "per sq ft", pricePaisa: r.pricePerSqftPaisa })),
-    ...onSale(glass)
+    ...frames.map((r) => ({ kind: "frame" as const, sku: r.id, name: r.name, active: r.active, pricePaisa: r.pricePerFtPaisa, photoUrl: r.photoUrl, hex: r.swatch.base })),
+    ...mats.map((r) => ({ kind: "mat" as const, sku: r.id, name: r.name, active: r.active, pricePaisa: r.pricePerSqftPaisa, photoUrl: r.photoUrl, hex: r.hex })),
+    ...glass
       .filter((r) => r.id !== "glz-none")
-      .map((r) => ({ kind: "glass" as const, sku: r.id, name: r.name, unit: "per sq ft", pricePaisa: r.pricePerSqftPaisa })),
-    ...onSale(hanging).map((r) => ({ kind: "hanging" as const, sku: r.id, name: r.name, unit: "per frame", pricePaisa: r.feePaisa })),
+      .map((r) => ({ kind: "glass" as const, sku: r.id, name: r.name, active: r.active, pricePaisa: r.pricePerSqftPaisa })),
+    ...hanging.map((r) => ({ kind: "hanging" as const, sku: r.id, name: r.name, active: r.active, pricePaisa: r.feePaisa })),
+    ...pictures.map((r) => ({ kind: "picture" as const, sku: r.id, name: r.name, active: r.active, photoUrl: r.photoUrl })),
   ];
 }
 
 export function pricesRouter(catalog: CatalogSource, store: PriceStore) {
   const router = Router();
 
-  router.get("/admin/prices", adminOnly, async (_req, res) => {
-    res.json(await listPrices(catalog));
+  router.get("/admin/items", adminOnly, async (_req, res) => {
+    res.json(await listItems(catalog));
   });
 
-  router.patch("/admin/prices/:kind/:sku", adminOnly, async (req, res) => {
-    const kind = z.enum(PRICE_KINDS).safeParse(req.params.kind);
-    const row = kind.success && (await listPrices(catalog)).find((r) => r.kind === kind.data && r.sku === req.params.sku);
-    if (!row) return res.status(404).json({ error: "Item not found" });
+  router.post("/admin/items", adminOnly, async (req, res) => {
+    const body = NewItem.safeParse(req.body);
+    if (!body.success) return sendInvalid(res, body.error);
 
-    const body = NewPrice.safeParse(req.body);
-    if (!body.success) return res.status(400).json({ error: "The price must be a whole number from Rs 1 to Rs 100,000" });
+    const { photo, ...details } = { photo: undefined, ...body.data };
+    const sku = makeSku(details.kind, details.name);
+    const taken = () => res.status(409).json({ error: "There is already an item with this name" });
+    if (sku === "glz-none" || (await listItems(catalog)).some((item) => item.sku === sku)) return taken();
 
-    const { pricePaisa } = body.data;
-    if (!(await store.set(row.kind, row.sku, pricePaisa))) return res.status(404).json({ error: "Item not found" });
-    res.json({ ...row, pricePaisa });
+    const item: Item = { ...details, sku, active: true, photoUrl: photo && (await store.savePhoto(sku, photo)) };
+    if (!(await store.add(item))) return taken();
+    res.status(201).json(item);
+  });
+
+  router.patch("/admin/items/:sku", adminOnly, async (req, res) => {
+    const items = await listItems(catalog);
+    const item = items.find((i) => i.sku === req.params.sku);
+    if (!item) return res.status(404).json({ error: "Item not found" });
+
+    const body = Changes.safeParse(req.body);
+    if (!body.success) return sendInvalid(res, body.error);
+    const { pricePaisa, active, photo } = body.data;
+    if (pricePaisa === undefined && active === undefined && !photo) return res.status(400).json({ error: "Nothing to change" });
+    if (pricePaisa !== undefined && item.kind === "picture") return res.status(400).json({ error: "Pictures have no price" });
+    if (photo && !HAS_PHOTO.includes(item.kind)) return res.status(400).json({ error: "This item has no photo" });
+    // The studio cannot work without a frame.
+    const isLastFrame = item.kind === "frame" && item.active && items.filter((i) => i.kind === "frame" && i.active).length === 1;
+    if (active === false && isLastFrame) return res.status(400).json({ error: "Keep at least one frame on sale" });
+
+    const changes = {
+      ...(pricePaisa !== undefined && { pricePaisa }),
+      ...(active !== undefined && { active }),
+      ...(photo && { photoUrl: await store.savePhoto(item.sku, photo) }),
+    };
+    if (!(await store.change(item.kind, item.sku, changes))) return res.status(404).json({ error: "Item not found" });
+    res.json({ ...item, ...changes });
   });
 
   router.get("/admin/charges", adminOnly, async (_req, res) => {

@@ -3,18 +3,27 @@
 import { useState, type ReactNode } from "react";
 import type { FrameProduct } from "@framequote/types";
 import { cn } from "@/lib/cn";
+import { FramePhoto } from "./FramePhoto";
 import { FramePreview } from "./FramePreview";
 
-type View = "front" | "corner" | "wall";
+type View = "photo" | "front" | "corner" | "wall";
 
 const VIEW_LABELS: Record<View, string> = {
+  photo: "Photo",
   front: "Front",
   corner: "Corner detail",
   wall: "On a wall",
 };
 
-/** Draws one of the three gallery pictures. Used for the big picture and the small thumbnails. */
+/** Shows one of the gallery pictures. Used for the big picture and the small thumbnails. */
 function GalleryView({ frame, view }: { frame: FrameProduct; view: View }): ReactNode {
+  if (view === "photo") {
+    return (
+      <div className="h-full w-full bg-stage p-[8%]">
+        <FramePhoto frame={frame} className="h-full w-full" />
+      </div>
+    );
+  }
   if (view === "corner") {
     // Zoom into the top-left corner to show the mitre joint and the moulding profile.
     return (
@@ -39,17 +48,18 @@ function GalleryView({ frame, view }: { frame: FrameProduct; view: View }): Reac
   );
 }
 
-/** A big picture with three thumbnails under it; clicking a thumbnail swaps the big picture. */
+/** A big picture with thumbnails under it; clicking a thumbnail swaps the big picture. */
 export function FrameGallery({ frame }: { frame: FrameProduct }) {
-  const [view, setView] = useState<View>("front");
+  const [view, setView] = useState<View>(frame.photoUrl ? "photo" : "front");
+  const views = (Object.keys(VIEW_LABELS) as View[]).filter((option) => option !== "photo" || frame.photoUrl);
 
   return (
     <div>
       <div className="aspect-square overflow-hidden rounded-card">
         <GalleryView frame={frame} view={view} />
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-3" role="group" aria-label="Gallery views">
-        {(Object.keys(VIEW_LABELS) as View[]).map((option) => (
+      <div className={cn("mt-3 grid gap-3", views.length === 4 ? "grid-cols-4" : "grid-cols-3")} role="group" aria-label="Gallery views">
+        {views.map((option) => (
           <button
             key={option}
             type="button"
