@@ -169,6 +169,50 @@ describe("adding and hiding items", () => {
   });
 });
 
+describe("correcting the details of an item", () => {
+  it("changes a frame from the first list, and prices the new width", async () => {
+    const before = (await quote()).body.breakdown.mouldingPaisa;
+    const details = { name: "Walnut Deluxe", hex: "#70402a", faceWidthMm: 60, finish: "Gloss walnut", style: "modern", description: "" };
+    expect((await change("mld-walnut-classic", details)).status).toBe(200);
+
+    const { body } = await product("walnut-classic");
+    expect(body).toMatchObject({ name: "Walnut Deluxe", faceWidthMm: 60, depthMm: 20, finish: "Gloss walnut", style: "modern", description: "", swatch: { base: "#70402a" } });
+    expect((await quote()).body.breakdown.mouldingPaisa).toBeGreaterThan(before);
+  });
+
+  it("keeps the other details when only one is changed", async () => {
+    const { swatch, description } = (await product("walnut-classic")).body;
+    await change("mld-walnut-classic", { name: "Walnut Deluxe", hex: swatch.base });
+    expect((await product("walnut-classic")).body).toMatchObject({ swatch, description });
+  });
+
+  it("corrects an item the admin added", async () => {
+    await add({ ...FRAME, name: "Royl Oak" });
+    expect((await change("mld-royl-oak", { name: "Royal Oak" })).status).toBe(200);
+    expect((await listItems()).find((item) => item.sku === "mld-royl-oak")).toMatchObject({ name: "Royal Oak", finish: "Oiled oak", pricePaisa: 40000 });
+    expect((await add(FRAME)).status).toBe(409); // the name is in use now
+  });
+
+  it("changes the other kinds too", async () => {
+    await change("mat-ivory", { name: "Cream", hex: "#FFF0D0" });
+    await change("glz-clear", { name: "Plain glass", description: "3 mm" });
+    await change("hw-wall-hook", { name: "Hook" });
+    const { mats, glazing, hardware } = await studio();
+    expect(mats[0]).toMatchObject({ name: "Cream", hex: "#fff0d0" });
+    expect(glazing[0]).toMatchObject({ name: "Plain glass", description: "3 mm" });
+    expect(hardware[0].name).toBe("Hook");
+  });
+
+  it("refuses wrong details and names already used", async () => {
+    expect((await change("mld-walnut-classic", { name: "Black  matte" })).status).toBe(409);
+    expect((await change("mld-walnut-classic", { name: "Walnut Classic" })).status).toBe(200); // its own name
+    for (const body of [{ faceWidthMm: 900 }, { name: "" }, { sku: "mld-x" }, { kind: "mat" }, {}]) {
+      expect((await change("mld-walnut-classic", body)).status).toBe(400);
+    }
+    expect((await change("mat-ivory", { faceWidthMm: 20 })).status).toBe(400);
+  });
+});
+
 describe("the database tables", () => {
   it("can save and read every kind of item", async () => {
     const db = await createTestDatabase();
