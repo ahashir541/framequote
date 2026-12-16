@@ -7,7 +7,7 @@
 - Many shops, frame advice and WhatsApp order confirmation (#40).
 - AI frame advice in the studio, with a free AI service (#43, #44).
 - Customers can leave a note for the shop, and the studio shows material rates (#45).
-- Three gold calligraphy frames (#46).
+- Three calligraphy pieces to frame in the studio, under "Pick a masterpiece".
 - The header menu no longer breaks on tablets.
 
 ## v1.0.0 (2026-12-13)
