@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useCart } from "@/lib/cart";
-import { ARTWORKS, CALLIGRAPHY, DEFAULT_ARTWORK, artBackground, artUrl } from "@/lib/artworks";
+import { ARTWORKS, DEFAULT_ARTWORK, artBackground, artUrl } from "@/lib/artworks";
 import { apiFetch, type Breakdown, type QuoteRequest } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
 import { formatPKR } from "@/lib/format";
@@ -147,7 +147,7 @@ export function Studio() {
         )}
         <div>
           <p className="text-sm font-medium">Pick a masterpiece</p>
-          <div className="mt-2 flex flex-wrap gap-2 pb-2">
+          <div className="mt-2 flex gap-2 overflow-x-auto pb-2">
             {ARTWORKS.map((a) => (
               <button
                 key={a.id}
@@ -157,21 +157,6 @@ export function Studio() {
                 onClick={() => setArt(artUrl(a.id))}
                 className={`size-16 shrink-0 rounded-full bg-cover bg-center ring-offset-2 transition hover:scale-110 ${(art ?? DEFAULT_ARTWORK) === artUrl(a.id) ? "ring-2 ring-primary" : ""}`}
                 style={{ background: artBackground(artUrl(a.id)) }}
-              />
-            ))}
-            {CALLIGRAPHY.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                title={`${c.title} calligraphy`}
-                aria-label={`${c.title} calligraphy`}
-                onClick={() => {
-                  setArt(artUrl(c.id));
-                  setWidthIn(c.widthIn);
-                  setHeightIn(c.heightIn);
-                }}
-                className={`size-16 shrink-0 rounded-full bg-cover bg-center ring-offset-2 transition hover:scale-110 ${art === artUrl(c.id) ? "ring-2 ring-primary" : ""}`}
-                style={{ backgroundImage: `url(${artUrl(c.id)})` }}
               />
             ))}
             {materials.pictures.map((p) => (

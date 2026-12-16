@@ -15,13 +15,6 @@ export const ARTWORKS: Artwork[] = [
   { id: "1de73bb7-52d6-e099-f4e1-763e201e78fa", title: "The Water Fan", artist: "Winslow Homer" },
 ];
 
-/** Calligraphy supplied by the shop. It is wide, so each piece has a size that fits it (in inches). */
-export const CALLIGRAPHY = [
-  { id: "ayat-e-karima", title: "Ayat-e-Karima", widthIn: 33, heightIn: 15 },
-  { id: "mashallah", title: "Mashallah", widthIn: 30, heightIn: 15 },
-  { id: "lauh-e-qurani", title: "Lauh-e-Qurani", widthIn: 33, heightIn: 15 },
-];
-
 // Images live in public/art/<id>.jpg.
 export const artUrl = (id: string) => `/art/${id}.jpg`;
 
@@ -35,8 +28,6 @@ export const DEFAULT_ARTWORK = artUrl(ARTWORKS[0].id);
  * the painting files are missing. Once a painting is added, it covers the drawing.
  */
 export function artBackground(art: string): string {
-  // Calligraphy is always shown whole, on black, so no word is cut off in any size.
-  if (CALLIGRAPHY.some((c) => artUrl(c.id) === art)) return `center / contain no-repeat url(${art}), #0b0a09`;
   const layers = [`center / cover no-repeat url(${art})`];
   const index = ARTWORKS.findIndex((a) => artUrl(a.id) === art);
   if (index >= 0) layers.push(`center / cover no-repeat url(/art/dummy/${index + 1}.svg)`);
