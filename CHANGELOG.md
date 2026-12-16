@@ -5,10 +5,6 @@
 - Real wood texture in the frame preview (#38).
 - Admin logs in with an email and password (#39).
 - Many shops, frame advice and WhatsApp order confirmation (#40).
-- AI frame advice in the studio, with a free AI service (#43, #44).
-- Customers can leave a note for the shop, and the studio shows material rates (#45).
-- Three gold calligraphy frames (#46).
-- The header menu no longer breaks on tablets.
 
 ## v1.0.0 (2026-12-13)
 - Catalog: home, frames list and product pages, with the catalog API (#15–#17, #21).

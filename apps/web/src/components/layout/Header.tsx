@@ -41,7 +41,7 @@ export function Header() {
           <span className="truncate font-display text-2xl font-semibold">{shop?.name ?? "FrameQuote"}</span>
         </ShopLink>
 
-        <nav aria-label="Main" className="hidden lg:block">
+        <nav aria-label="Main" className="hidden md:block">
           <ul className="flex items-center gap-1">
             {navLinks.map((link) => (
               <li key={link.href}>
@@ -49,7 +49,7 @@ export function Header() {
                   href={link.href}
                   aria-current={isActive(link.href) ? "page" : undefined}
                   className={cn(
-                    "rounded-md px-3 py-2 font-medium whitespace-nowrap hover:bg-fg/5",
+                    "rounded-md px-3 py-2 font-medium hover:bg-fg/5",
                     isActive(link.href) && "text-primary underline decoration-gold decoration-2 underline-offset-8",
                   )}
                 >
@@ -62,7 +62,7 @@ export function Header() {
 
         <button
           type="button"
-          className="inline-flex h-11 items-center gap-2 rounded-lg px-3 font-medium hover:bg-fg/5 lg:hidden"
+          className="inline-flex h-11 items-center gap-2 rounded-lg px-3 font-medium hover:bg-fg/5 md:hidden"
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
           onClick={() => setMenuOpen((open) => !open)}
@@ -76,7 +76,7 @@ export function Header() {
       </div>
 
       {menuOpen && (
-        <nav id="mobile-menu" aria-label="Main" className="border-t border-border bg-bg lg:hidden">
+        <nav id="mobile-menu" aria-label="Main" className="border-t border-border bg-bg md:hidden">
           <ul className="mx-auto flex max-w-page flex-col px-gutter py-2">
             {navLinks.map((link) => (
               <li key={link.href}>
