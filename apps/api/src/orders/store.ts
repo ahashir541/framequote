@@ -20,7 +20,6 @@ export type Order = {
   phone: string;
   address: string;
   city: string;
-  notes?: string; // what the customer wrote for the shop
   payment: "cod" | "bank_transfer";
   items: OrderItem[];
   totalPaisa: number;

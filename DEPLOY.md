@@ -47,13 +47,7 @@ This is what our live site uses: two Vercel projects from this one repo.
 
 1. Set up the database as in step 1 of option B.
 2. Deploy the API first, then the web app, because the web app needs the API URL when it is built.
-3. For the AI frame advice (optional), add these to the API project. Groq has a free plan that needs no card.
-   - `AI_GATEWAY_URL` = `https://api.groq.com/openai/v1`
-   - `AI_GATEWAY_MODEL` = `qwen/qwen3.8-27b`
-   - `AI_GATEWAY_API_KEY` = a key from https://console.groq.com/keys. Keep it secret.
-   Without the key the studio shows advice from our colour rules.
-4. After a new file in `supabase/migrations`, run it on the database before you deploy the API.
-5. After you change an environment variable, deploy that project again. Old deployments keep the old value.
+3. After you change an environment variable, deploy that project again. Old deployments keep the old value.
 
 The tracking limit counts wrong tries in memory. Vercel can run several copies of the API, and each copy
 counts on its own, so the limit is less strict there than on one Render server.

@@ -219,7 +219,6 @@ export function Studio() {
               <button key={x.id} className={chip(x.id === moulding)} onClick={() => setMoulding(x.id)}>
                 <Swatch colour={x.swatch.base} photoUrl={x.photoUrl} />
                 {x.name}
-                <Rate paisa={x.pricePerFtPaisa} per="/ ft" />
               </button>
             ))}
           </div>
@@ -233,7 +232,6 @@ export function Studio() {
               <button key={x.id} className={chip(x.id === mat)} onClick={() => setMat(x.id)}>
                 <Swatch colour={x.hex} photoUrl={x.photoUrl} />
                 {x.name}
-                <Rate paisa={x.pricePerSqftPaisa} per="/ sq ft" />
               </button>
             ))}
           </div>
@@ -260,7 +258,6 @@ export function Studio() {
             {materials.glazing.map((x) => (
               <button key={x.id} className={chip(x.id === glazing)} onClick={() => setGlazing(x.id)} title={x.description}>
                 {x.name}
-                <Rate paisa={x.pricePerSqftPaisa} per="/ sq ft" />
               </button>
             ))}
           </div>
@@ -272,7 +269,6 @@ export function Studio() {
             {materials.hardware.map((x) => (
               <button key={x.id} className={chip(x.id === hardware)} onClick={() => setHardware(x.id)}>
                 {x.name}
-                <Rate paisa={x.feePaisa} per="each" />
               </button>
             ))}
           </div>
@@ -336,11 +332,6 @@ function Swatch({ colour, photoUrl }: { colour: string; photoUrl?: string }) {
       style={{ backgroundColor: colour, backgroundImage: photoUrl && `url("${photoUrl}")` }}
     />
   );
-}
-
-/** What a material costs, in small text under its name. */
-function Rate({ paisa, per }: { paisa: number; per: string }) {
-  return <span className="block text-xs font-normal text-muted">{paisa === 0 ? "Free" : `${formatPKR(paisa)} ${per}`}</span>;
 }
 
 function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {

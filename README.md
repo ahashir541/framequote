@@ -101,14 +101,12 @@ See [docs/FrameQuote_Semester_Project_Proposal.pdf](docs/FrameQuote_Semester_Pro
 1. Browse frames and filter them by style, material, colour and size
 2. Design a frame: artwork size in inches or centimetres, moulding, single or double mat, glass and hanging, with a live preview
 3. Upload a picture and see if it is sharp enough for the chosen size
-4. See the rate of every material, and the price and its breakdown while designing
+4. See the price and its breakdown while designing
 5. Frame match: a short quiz that suggests a frame
-6. Cart and checkout, with a note for the shop, and cash on delivery or bank transfer
+6. Cart and checkout, with cash on delivery or bank transfer
 7. Send an order as a gift with a QR code
 8. Track an order with its number and phone
-9. Admin page: order list, status updates, materials and prices
-10. AI frame advice: the AI looks at the picture and the wall colour, and suggests up to three frames
-11. Many shops on one website, each with its own frames, prices, orders and admin
+9. Admin page: order list and status updates
 
 An order moves through these stages: Order confirmed → Printing → Frame assembly → Quality check and packing → Shipped → Delivered.
 
@@ -121,25 +119,12 @@ total     = one frame, with a minimum price and a quantity discount, × quantity
 
 The code is in `packages/pricing`. The API always calculates the price itself, so a price changed in the browser is ignored.
 
-## AI frame advice
-
-In the studio, open **Not sure? Get frame advice** and press **Ask AI**.
-
-1. The website makes the picture smaller and sends it to our API with the wall colour.
-2. The API sends them to an AI model, with the list of this shop's frames and mats.
-3. The AI picks up to three frames and gives a reason for each.
-4. The API removes anything that is not in the shop's list.
-
-The AI never decides a price and never places an order. Our API does not save the picture, but it goes to the AI service, and the page says so. If the AI is off or fails, the page still shows advice from our own colour rules.
-
-It needs `AI_GATEWAY_URL`, `AI_GATEWAY_MODEL` and `AI_GATEWAY_API_KEY` in `apps/api/.env`. See `apps/api/.env.example`. The code is in `apps/api/src/ai`.
-
 ## Architecture
 
 | Part | Built with | Responsibility |
 |------|------------|----------------|
 | Frontend | Next.js, React, Tailwind CSS | Pages, studio, cart, tracking, admin page |
-| Backend | Express, Zod | Checks the input, calculates prices, saves orders, checks the admin login, asks the AI |
+| Backend | Express, Zod | Checks the input, calculates prices, saves orders, admin key |
 | Database | Supabase (Postgres) | Materials, price rules, orders, status history |
 
 ## Git workflow

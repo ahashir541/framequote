@@ -68,23 +68,6 @@ describe("orders saved in the database", () => {
     expect(items[1]).toMatchObject({ price_rule_id: 1, qty: 1, snapshot: { label: black.label } });
   });
 
-  it("saves the customer's note and shows it only to the admin", async () => {
-    const res = await place({ ...orderBody, notes: "  Please call before delivery " });
-    expect(res.status).toBe(201);
-    expect(res.body).not.toHaveProperty("notes");
-
-    const list = await request(app).get("/api/v1/admin/orders").set(admin);
-    expect(list.body[0].notes).toBe("Please call before delivery");
-
-    const tracked = await request(app).post("/api/v1/track").send({ code: res.body.code, phone: PHONE });
-    expect(JSON.stringify(tracked.body)).not.toContain("Please call");
-  });
-
-  it("works without a note, and refuses a very long one", async () => {
-    expect((await place()).status).toBe(201);
-    expect((await place({ ...orderBody, notes: "x".repeat(301) })).status).toBe(400);
-  });
-
   it("gives every order the next code", async () => {
     const first = (await place()).body.code as string;
     const second = (await place()).body.code as string;
