@@ -13,6 +13,4 @@ All eight files in `apps/web/public/art/` are public domain, according to their 
 | Seascape | Pierre-Auguste Renoir | `Pierre-Auguste Renoir - Seascape - 1922.438 - Art Institute of Chicago.jpg` |
 | The Water Fan | Winslow Homer | `Winslow Homer - The Water Fan.jpg` |
 
-The three photos in `apps/web/public/art/frames/` show gold frames with calligraphy. Ibadullah supplied them. They are **not** public domain: they carry a "ZK" logo and the artist's signature. We cut out the frame and covered the flowers and lamps in front of it. The logo, the signature and the writing were not changed.
-
 The drawings in `apps/web/public/art/dummy/` are our own. They only show if a painting file can't load.
