@@ -16,6 +16,7 @@ type AdminOrder = {
   phone: string;
   city: string;
   address: string;
+  notes?: string;
   status: OrderStage;
   totalPaisa: number;
   items: { label: string; breakdown: { qty: number } }[];
@@ -157,6 +158,7 @@ export default function AdminPage() {
                   {o.customerName}<br />
                   <span className="text-muted">{o.phone}</span>
                   <address className="not-italic break-words">{o.address}, {o.city}</address>
+                  {o.notes && <p className="mt-1 break-words"><strong>Note:</strong> {o.notes}</p>}
                 </td>
                 <td>{o.items.map((i) => `${i.breakdown.qty} × ${i.label}`).join(", ")}</td>
                 <td>{formatPKR(o.totalPaisa)}</td>
