@@ -32,6 +32,11 @@ const AiAnswer = z.object({
     .max(10),
 });
 
+/** Reads the JSON in the AI's answer, also when the AI writes ```json or a few words around it. */
+function readJson(text: string): unknown {
+  return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+}
+
 export function aiRouter(catalog: CatalogSource, askAi: AskAi = askGateway) {
   const router = Router();
 
@@ -63,7 +68,7 @@ export function aiRouter(catalog: CatalogSource, askAi: AskAi = askGateway) {
 
     let answer: z.infer<typeof AiAnswer>;
     try {
-      answer = AiAnswer.parse(JSON.parse(await askAi(prompt, image)));
+      answer = AiAnswer.parse(readJson(await askAi(prompt, image)));
     } catch (e) {
       // No key, timeout, a bad answer: the studio then shows the colour-rule advice instead.
       const message = e instanceof Error && e.name === "AiUnavailable" ? e.message : "AI advice is not available right now.";
