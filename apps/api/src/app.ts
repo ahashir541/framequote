@@ -1,9 +1,10 @@
 import cors from "cors";
 import express, { type ErrorRequestHandler, type Router } from "express";
 import helmet from "helmet";
-import { mainAdminOnly, ownerOnly } from "./admin-only.js";
+import { mainAdmin, ownerOnly } from "./admin-only.js";
 import { emptyCatalogSource, seedCatalogSource, type CatalogSource } from "./catalog/source.js";
 import { MemoryOrderStore } from "./orders/memory-store.js";
+import { MemoryPictureStore, SupabasePictureStore, type PictureStore } from "./orders/pictures.js";
 import type { OrderStore } from "./orders/store.js";
 import { SupabaseOrderStore, supabaseCaller } from "./orders/supabase-store.js";
 import { withSavedItems } from "./prices/items.js";
@@ -47,6 +48,11 @@ function orderStore(shop: string): OrderStore {
   return new MemoryOrderStore(shop === MAIN_SHOP ? process.env.ORDERS_FILE : undefined);
 }
 
+function pictureStore(shop: string): PictureStore {
+  const login = supabaseLogin();
+  return login ? new SupabasePictureStore(...login, shop) : new MemoryPictureStore();
+}
+
 function shopStore(): ShopStore {
   const login = supabaseLogin();
   return login ? new SupabaseShopStore(...login) : new MemoryShopStore();
@@ -80,11 +86,12 @@ export function createApp({
     const { slug, name } = shop;
     if (!routers.has(slug)) {
       const store = pricesOf(slug);
-      const parts = { ...catalogAndPricing(slug, emptyCatalogSource, store), prices: store, orders: orderStore(slug) };
+      const parts = { ...catalogAndPricing(slug, emptyCatalogSource, store), prices: store, orders: orderStore(slug), pictures: pictureStore(slug) };
       routers.set(slug, shopRouter({ ...parts, name, webUrl: `${webOrigin}/s/${slug}`, adminOnly: ownerOnly(shop) }));
     }
     return routers.get(slug)!;
   };
+  const mainAdminOnly = mainAdmin();
   const main = catalogAndPricing(MAIN_SHOP, catalogSource, prices);
 
   // Behind a host's proxy every visitor seems to have the proxy's IP address, which would break the
@@ -110,6 +117,7 @@ export function createApp({
       loadPricing: options.loadPricing ?? main.loadPricing,
       prices,
       orders,
+      pictures: pictureStore(MAIN_SHOP),
       adminOnly: mainAdminOnly,
     }),
   );

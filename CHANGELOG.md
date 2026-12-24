@@ -9,6 +9,11 @@
 - Customers can leave a note for the shop, and the studio shows material rates (#45).
 - Three calligraphy pieces to frame in the studio, under "Pick a masterpiece".
 - The header menu no longer breaks on tablets.
+- The picture a customer chose or uploaded now reaches the shop with the order. Uploads are private.
+- The admin sees the picture, mat, glass, hanging and payment of every order.
+- Shops fill in their bank details. Until then, checkout only offers cash on delivery.
+- An order on hold can only be resumed at the stage where it was paused.
+- Limits on wrong logins for the main admin, on orders and on uploads.
 
 ## v1.0.0 (2026-12-13)
 - Catalog: home, frames list and product pages, with the catalog API (#15–#17, #21).

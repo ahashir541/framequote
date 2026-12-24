@@ -28,6 +28,7 @@ export function CartLine({ item, onRemove }: { item: CartItem; onRemove: () => v
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-medium">{item.label}</p>
+          <p className="text-sm break-words text-muted">Picture: {item.picture?.title ?? "none chosen"}</p>
           <p className="text-sm text-muted">
             {breakdown.qty} × {formatPKR(breakdown.unitPricePaisa)}
           </p>

@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { checkPicture, sizeLabel, type Unit } from "@/lib/print-size";
 
-export type UploadedPicture = { url: string; width: number; height: number };
+export type UploadedPicture = {
+  url: string;
+  width: number;
+  height: number;
+  file: File;
+  uploadId?: string; // set once the shop has the file
+};
 
 const MAX_MB = 50;
 
@@ -12,7 +18,7 @@ function readPicture(file: File): Promise<UploadedPicture> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => resolve({ url, width: img.naturalWidth, height: img.naturalHeight });
+    img.onload = () => resolve({ url, width: img.naturalWidth, height: img.naturalHeight, file });
     img.onerror = () => {
       URL.revokeObjectURL(url);
       reject(new Error("not a picture"));
@@ -55,6 +61,7 @@ export function PictureUpload({ picture, widthIn, heightIn, unit, onPicture, onU
         <span className="font-medium">Or upload your own picture: </span>
         <input type="file" accept="image/jpeg,image/png" onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />
       </label>
+      <p className="mt-1 text-muted">When you add it to your cart, we send it privately to the shop, so they can print it.</p>
       <div role="status" className="mt-2">
         {error && <p className="text-danger">{error}</p>}
         {quality?.level === "good" && <p className="text-success">Your picture will look sharp at this size ({quality.dpi} DPI).</p>}

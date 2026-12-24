@@ -1,12 +1,16 @@
-import { Router, type RequestHandler } from "express";
+import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { PricingError, price } from "@framequote/pricing";
-import type { LoadPricingData } from "../pricing-data.js";
 import { QuoteRequest } from "../routes/pricing.js";
+import type { ShopParts } from "../shops/shop-router.js";
 import { Phone } from "./phone.js";
+import { PictureId } from "./pictures.js";
 import { canMove } from "./stages.js";
-import { newGiftToken, type Order, type OrderItem, type OrderStore } from "./store.js";
-import { statusMessageLink, type MessageFrom } from "./whatsapp.js";
+import { newGiftToken, type Order, type OrderItem } from "./store.js";
+import { statusMessageLink } from "./whatsapp.js";
+
+const Picture = z.strictObject({ title: z.string().trim().min(1).max(120), uploadId: PictureId.optional() });
 
 const CreateOrder = z
   .object({
@@ -18,7 +22,7 @@ const CreateOrder = z
     }),
     notes: z.string().trim().max(300).optional(), // for the shop, for example "Please call before delivery"
     payment: z.enum(["cod", "bank_transfer"]),
-    items: z.array(QuoteRequest.extend({ label: z.string().max(120) })).min(1).max(20),
+    items: z.array(QuoteRequest.extend({ label: z.string().max(120), picture: Picture.optional() })).min(1).max(20),
     gift: z
       .object({
         from: z.string().trim().min(1).max(60),
@@ -50,22 +54,42 @@ function publicView(o: Order) {
   };
 }
 
-export function ordersRouter(load: LoadPricingData, store: OrderStore, adminOnly: RequestHandler, shop: MessageFrom) {
+export function ordersRouter({ name, webUrl, loadPricing, orders: store, pictures, prices, adminOnly }: ShopParts) {
   const router = Router();
+  const shop = { name, webUrl };
+
+  // Stops one person from filling a shop with fake orders. Only orders that were saved count.
+  const limiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 20,
+    skipFailedRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many orders. Please try again in one hour, or contact the shop." },
+  });
 
   // Every price is recalculated here from the database; the client never sends a price.
-  router.post("/orders", async (req, res, next) => {
+  router.post("/orders", limiter, async (req, res, next) => {
     const parsed = CreateOrder.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid order", issues: parsed.error.issues });
     const { customer, notes, payment, items, gift, expectedTotalPaisa } = parsed.data;
 
     try {
+      const bankDetails = payment === "bank_transfer" ? await prices.bankDetails() : undefined;
+      if (bankDetails === "") return res.status(400).json({ error: "This shop does not take bank transfers. Please choose cash on delivery." });
+
+      for (const { label, picture } of items) {
+        if (picture?.uploadId && !(await pictures.exists(picture.uploadId))) {
+          return res.status(400).json({ error: `We do not have your picture for "${label}". Please remove it and add it to your cart again.` });
+        }
+      }
+
       const priced: OrderItem[] = [];
-      for (const { label, ...request } of items) {
-        const data = await load(request);
+      for (const { label, picture, ...request } of items) {
+        const data = await loadPricing(request);
         if (!data) return res.status(404).json({ error: `Material not found for "${label}"` });
         const breakdown = price(request, data.materials, data.rules, { role: "customer", tiers: data.tiers });
-        priced.push({ label, request, breakdown, priceRuleId: data.rules.id });
+        priced.push({ label, request, breakdown, priceRuleId: data.rules.id, picture });
       }
       const totalPaisa = priced.reduce((sum, i) => sum + i.breakdown.totalPaisa, 0);
 
@@ -85,7 +109,7 @@ export function ordersRouter(load: LoadPricingData, store: OrderStore, adminOnly
         totalPaisa,
         gift: gift && { ...gift, token: newGiftToken() },
       });
-      res.status(201).json({ ...publicView(order), giftToken: order.gift?.token });
+      res.status(201).json({ ...publicView(order), giftToken: order.gift?.token, bankDetails });
     } catch (err) {
       if (err instanceof PricingError) return res.status(400).json({ error: err.message });
       next(err);
@@ -102,6 +126,16 @@ export function ordersRouter(load: LoadPricingData, store: OrderStore, adminOnly
   router.get("/admin/orders", adminOnly, async (_req, res) => {
     const orders = await store.list();
     res.json(orders.map((o) => ({ ...o, gift: o.gift && { ...o.gift, photo: undefined }, whatsappUrl: statusMessageLink(o, shop) })));
+  });
+
+  // A link to download the picture of one line of an order. Lines are counted from 0.
+  router.get("/admin/orders/:code/pictures/:line", adminOnly, async (req, res) => {
+    const order = await store.get(req.params.code as string);
+    const line = Number(req.params.line);
+    const id = order?.items[line]?.picture?.uploadId;
+    if (!order || !id) return res.status(404).json({ error: "Picture not found" });
+    const fileName = `${order.code}-${line + 1}.${id.split(".")[1]}`;
+    res.json({ url: await pictures.downloadUrl(id, fileName), fileName });
   });
 
   router.patch("/admin/orders/:code/status", adminOnly, async (req, res) => {

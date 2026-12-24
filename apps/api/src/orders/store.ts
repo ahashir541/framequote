@@ -4,12 +4,16 @@ import type { OrderStage } from "@framequote/types";
 
 export type Gift = { token: string; from: string; to: string; message: string; photo?: string };
 
+/** What goes in the frame. uploadId is only there for the customer's own picture. */
+export type OrderPicture = { title: string; uploadId?: string };
+
 /** One line of an order. It keeps its own copy of the price, so later price changes never touch it. */
 export type OrderItem = {
   label: string;
   request: Record<string, unknown>;
   breakdown: Breakdown;
   priceRuleId: number; // the version of the price rules that was used
+  picture?: OrderPicture; // missing when the customer did not choose one
 };
 
 export type HistoryEntry = { from: OrderStage | null; to: OrderStage; note?: string | null; at: string };

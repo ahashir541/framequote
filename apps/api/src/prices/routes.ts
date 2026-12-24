@@ -202,5 +202,21 @@ export function pricesRouter(catalog: CatalogSource, store: PriceStore, adminOnl
     res.json(await store.charges());
   });
 
+  // Checkout only asks if bank transfer is possible. The details come with the order.
+  router.get("/payment", async (_req, res) => {
+    res.json({ bankTransfer: (await store.bankDetails()) !== "" });
+  });
+
+  router.get("/admin/bank-details", adminOnly, async (_req, res) => {
+    res.json({ bankDetails: await store.bankDetails() });
+  });
+
+  router.put("/admin/bank-details", adminOnly, async (req, res) => {
+    const body = z.strictObject({ bankDetails: z.string().trim().max(300, "The bank details are too long") }).safeParse(req.body);
+    if (!body.success) return sendInvalid(res, body.error);
+    await store.saveBankDetails(body.data.bankDetails);
+    res.json(body.data);
+  });
+
   return router;
 }
