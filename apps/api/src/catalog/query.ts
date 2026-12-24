@@ -51,8 +51,10 @@ export function toPublicProduct(row: ProductRow): FrameProduct {
     quantityBreaks: row.quantityBreaks,
     bestSeller: row.bestSeller,
     addedOn: row.addedOn,
+    code: row.code,
     photoUrl: row.photoUrl,
     stripUrl: row.stripUrl,
+    drawingUrl: row.drawingUrl,
   };
 }
 

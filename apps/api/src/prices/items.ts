@@ -14,6 +14,8 @@ export type Item = {
   pricePaisa?: number;
   photoUrl?: string;
   stripUrl?: string | null; // a strip of the real wood, for the preview. null removes it.
+  drawingUrl?: string; // the side of the moulding, with its sizes
+  code?: string; // the supplier's code, e.g. FG006-360S
   hex?: string;
   description?: string;
   faceWidthMm?: number;
@@ -74,6 +76,8 @@ function newFrame(item: SavedItem): ProductRow {
     active: item.active!,
     photoUrl: item.photoUrl,
     stripUrl: item.stripUrl ?? undefined,
+    drawingUrl: item.drawingUrl,
+    code: item.code,
   };
 }
 
@@ -103,9 +107,9 @@ export function withSavedItems(
           "frame",
           source.listProducts(),
           (row, item) => {
-            const { name, description, style, material, colour, finish, faceWidthMm, depthMm, active, photoUrl, hex } = item;
+            const { name, description, style, material, colour, finish, faceWidthMm, depthMm, active, photoUrl, drawingUrl, code, hex } = item;
             const stripUrl = item.stripUrl ?? undefined;
-            const next = withChanges(row, { name, description, style, material, colour, finish, faceWidthMm, depthMm, active, photoUrl, stripUrl });
+            const next = withChanges(row, { name, description, style, material, colour, finish, faceWidthMm, depthMm, active, photoUrl, stripUrl, drawingUrl, code });
             if (hex && hex !== row.swatch.base) next.swatch = swatchFor(hex);
             if (item.pricePaisa === undefined || item.pricePaisa === row.pricePerFtPaisa) return next;
             // The ready-made sizes are priced from the same per-foot price.

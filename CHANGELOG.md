@@ -14,6 +14,7 @@
 - Shops fill in their bank details. Until then, checkout only offers cash on delivery.
 - An order on hold can only be resumed at the stage where it was paused.
 - Limits on wrong logins for the main admin, on orders and on uploads.
+- Frames are real samples: the admin adds a strip photo, code, size drawing and description, and customers choose from a catalogue next to the live preview.
 
 ## v1.0.0 (2026-12-13)
 - Catalog: home, frames list and product pages, with the catalog API (#15–#17, #21).

@@ -30,6 +30,7 @@ export default async function FramePage({ params }: FramePageProps) {
   if (!frame) notFound(); // shows the 404 page for an unknown slug
 
   const specs = [
+    ...(frame.code ? [{ term: "Code", value: frame.code }] : []),
     { term: "Face width", value: `${frame.faceWidthMm} mm (${mmToInchesLabel(frame.faceWidthMm)})` },
     { term: "Depth", value: `${frame.depthMm} mm (${mmToInchesLabel(frame.depthMm)})` },
     { term: "Finish", value: frame.finish },
@@ -63,6 +64,10 @@ export default async function FramePage({ params }: FramePageProps) {
               </div>
             ))}
           </dl>
+          {frame.drawingUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={frame.drawingUrl} alt={`Size drawing of ${frame.name}`} className="mt-4 max-h-48 w-auto rounded-card border border-border bg-white" />
+          )}
 
           <div className="mt-8">
             <SizePicker frame={frame} />

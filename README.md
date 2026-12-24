@@ -145,6 +145,16 @@ A file stays in the folder if the customer uploads it but never orders. The code
 
 **Before deploying,** run `supabase/migrations/20261224000011_order_pictures_and_bank_details.sql` on the database. Then write the bank details in **Materials and prices** to offer bank transfer.
 
+## The frame catalogue
+
+1. In **Admin, Materials and prices, Frame samples**, press **Add sample**. Fill in the strip photo, name, code, price, sizes in mm, material, finish, description and size drawing.
+2. In the studio, the customer presses **Choose from catalogue**. The samples open next to the preview, with search and filters.
+3. Pressing a sample changes the frame and the price at once. The catalogue stays open, so samples can be compared.
+
+Crop the strip photo so that only the wood is left: the preview builds all four sides of the frame from it. A frame without a strip photo is drawn in its colour and says "No photo yet". Only use photos that the shop took itself or may use.
+
+**Before deploying,** run `supabase/migrations/20261224000012_frame_samples.sql` on the database. Without it, the shop's materials do not load.
+
 ## Architecture
 
 | Part | Built with | Responsibility |
