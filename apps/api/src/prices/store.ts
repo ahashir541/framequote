@@ -25,6 +25,9 @@ export interface PriceStore {
   savePhoto(sku: string, photo: Photo): Promise<string>;
   charges(): Promise<Charges>;
   saveCharges(charges: Charges): Promise<void>;
+  /** What a customer needs to pay by bank transfer. Empty: this shop takes no bank transfers. */
+  bankDetails(): Promise<string>;
+  saveBankDetails(text: string): Promise<void>;
 }
 
 /** Keeps everything in memory, for tests and for running without Supabase. */
@@ -61,6 +64,16 @@ export class MemoryPriceStore implements PriceStore {
 
   async saveCharges(charges: Charges) {
     this.savedCharges = charges;
+  }
+
+  private bank = "";
+
+  async bankDetails() {
+    return this.bank;
+  }
+
+  async saveBankDetails(text: string) {
+    this.bank = text;
   }
 }
 
@@ -167,6 +180,17 @@ export class SupabasePriceStore implements PriceStore {
     const { error } = await bucket.upload(path, photo.bytes, { contentType: photo.type });
     if (error) throw error;
     return bucket.getPublicUrl(path).data.publicUrl;
+  }
+
+  async bankDetails() {
+    const { data, error } = await this.db.from("shops").select("bank_details").eq("slug", this.shop).single();
+    if (error) throw error;
+    return data.bank_details as string;
+  }
+
+  async saveBankDetails(text: string) {
+    const { error } = await this.db.from("shops").update({ bank_details: text }).eq("slug", this.shop);
+    if (error) throw error;
   }
 
   private async latestRules() {

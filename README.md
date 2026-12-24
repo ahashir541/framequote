@@ -100,13 +100,13 @@ See [docs/FrameQuote_Semester_Project_Proposal.pdf](docs/FrameQuote_Semester_Pro
 
 1. Browse frames and filter them by style, material, colour and size
 2. Design a frame: artwork size in inches or centimetres, moulding, single or double mat, glass and hanging, with a live preview
-3. Upload a picture and see if it is sharp enough for the chosen size
+3. Upload a picture and see if it is sharp enough for the chosen size. The shop gets it with the order
 4. See the rate of every material, and the price and its breakdown while designing
 5. Frame match: a short quiz that suggests a frame
 6. Cart and checkout, with a note for the shop, and cash on delivery or bank transfer
 7. Send an order as a gift with a QR code
 8. Track an order with its number and phone
-9. Admin page: order list, status updates, materials and prices
+9. Admin page: orders with everything needed to make them, status updates, materials, prices and bank details
 10. AI frame advice: the AI looks at the picture and the wall colour, and suggests up to three frames
 11. Many shops on one website, each with its own frames, prices, orders and admin
 
@@ -133,6 +133,17 @@ In the studio, open **Not sure? Get frame advice** and press **Ask AI**.
 The AI never decides a price and never places an order. Our API does not save the picture, but it goes to the AI service, and the page says so. If the AI is off or fails, the page still shows advice from our own colour rules.
 
 It needs `AI_GATEWAY_URL`, `AI_GATEWAY_MODEL` and `AI_GATEWAY_API_KEY` in `apps/api/.env`. See `apps/api/.env.example`. The code is in `apps/api/src/ai`.
+
+## The customer's own picture
+
+1. When the customer adds the frame to the cart, the website asks our API for a place to upload.
+2. The browser sends the file straight to a private folder in Supabase Storage (`order-pictures`), in full quality.
+3. The order holds only the picture's id. The API checks that the file arrived.
+4. The admin presses **Download** in the order list and gets a link that works for 10 minutes.
+
+A file stays in the folder if the customer uploads it but never orders. The code is in `apps/api/src/orders/pictures.ts`.
+
+**Before deploying,** run `supabase/migrations/20261224000011_order_pictures_and_bank_details.sql` on the database. Then write the bank details in **Materials and prices** to offer bank transfer.
 
 ## Architecture
 

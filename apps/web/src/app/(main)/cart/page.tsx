@@ -2,7 +2,7 @@
 
 import { ShopLink, useShop } from "@/components/shop/ShopContext";
 import QRCode from "qrcode";
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { CartLine } from "@/components/cart/CartLine";
 import { OrderPlaced, type PlacedOrder } from "@/components/cart/OrderPlaced";
 import { Button } from "@/components/ui/Button";
@@ -25,6 +25,14 @@ export default function CartPage() {
   const [error, setError] = useState<string>();
   const [oldTotal, setOldTotal] = useState<number>(); // set when the price changed and the buyer must confirm
   const [placed, setPlaced] = useState<PlacedOrder>();
+  const [bankTransfer, setBankTransfer] = useState(false);
+
+  // Bank transfer is only offered when the shop has filled in its bank details.
+  useEffect(() => {
+    apiFetch<{ bankTransfer: boolean }>("/payment")
+      .then((r) => setBankTransfer(r.bankTransfer))
+      .catch(() => setBankTransfer(false));
+  }, []);
 
   async function pickPhoto(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -51,7 +59,7 @@ export default function CartPage() {
           notes: f.notes || undefined,
           payment: f.payment,
           // Only ids and sizes are sent. The server works out every price again.
-          items: items.map((item) => ({ ...item.request, label: item.label })),
+          items: items.map((item) => ({ ...item.request, label: item.label, picture: item.picture })),
           // Not used as the price: the server only checks that the buyer saw the right total.
           expectedTotalPaisa: totalPaisa,
           gift: isGift ? { from: f.from, to: f.to, message: f.message, photo } : undefined,
@@ -119,7 +127,7 @@ export default function CartPage() {
           <fieldset className="flex gap-4 text-sm">
             <legend className="mb-1 font-medium">Payment</legend>
             <label><input type="radio" name="payment" value="cod" defaultChecked /> Cash on delivery</label>
-            <label><input type="radio" name="payment" value="bank_transfer" /> Bank transfer</label>
+            {bankTransfer && <label><input type="radio" name="payment" value="bank_transfer" /> Bank transfer</label>}
           </fieldset>
 
           <label className="flex items-center gap-2 font-medium">

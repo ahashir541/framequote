@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import type { AdminHeaders } from "@/lib/admin-login";
 import { apiFetch } from "@/lib/client-api";
 import { makeWoodStrip, shrinkPhoto } from "@/lib/shrink-photo";
+import { BankDetailsForm } from "./BankDetailsForm";
 import { ChargesForm } from "./ChargesForm";
 import { ItemForm } from "./ItemForm";
 
@@ -83,6 +84,7 @@ export function MaterialsTab({ adminHeaders }: { adminHeaders: AdminHeaders }) {
           );
         })}
         <ChargesForm adminHeaders={adminHeaders} />
+        <BankDetailsForm adminHeaders={adminHeaders} />
       </div>
     </>
   );

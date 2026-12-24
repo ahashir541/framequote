@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { MaterialsTab } from "@/components/admin/MaterialsTab";
+import { MaterialsTab, type Item } from "@/components/admin/MaterialsTab";
+import { OrderItems, type AdminOrderItem } from "@/components/admin/OrderItems";
 import { ShopsTab } from "@/components/admin/ShopsTab";
 import { ShopLink, useShop } from "@/components/shop/ShopContext";
 import { Button } from "@/components/ui/Button";
@@ -17,16 +18,20 @@ type AdminOrder = {
   city: string;
   address: string;
   notes?: string;
+  payment: "cod" | "bank_transfer";
   status: OrderStage;
+  pausedAt?: OrderStage | null;
   totalPaisa: number;
-  items: { label: string; breakdown: { qty: number } }[];
+  items: AdminOrderItem[];
   gift?: { to: string };
   whatsappUrl: string;
 };
 
 /** The next stages an admin can pick, same rules as the API. */
-function nextStages(s: OrderStage): OrderStage[] {
-  if (s === "delivered" || s === "cancelled" || s === "on_hold") return [];
+function nextStages({ status: s, pausedAt }: AdminOrder): OrderStage[] {
+  if (s === "delivered" || s === "cancelled") return [];
+  // An order on hold can only go back to the stage where it was paused, or be cancelled.
+  if (s === "on_hold") return pausedAt ? [pausedAt, "cancelled"] : ["cancelled"];
   const next = FLOW[FLOW.indexOf(s) + 1];
   const out: OrderStage[] = next ? [next] : [];
   out.push("on_hold");
@@ -38,6 +43,7 @@ export default function AdminPage() {
   const shop = useShop(); // undefined for the main admin
   const [login, setLogin] = useState<AdminHeaders>();
   const [orders, setOrders] = useState<AdminOrder[]>();
+  const [names, setNames] = useState(new Map<string, string>()); // SKU -> name, to describe the orders
   const [error, setError] = useState<string>();
   const [tab, setTab] = useState<"orders" | "materials" | "shops">("orders");
   const [notify, setNotify] = useState<AdminOrder>();
@@ -45,6 +51,8 @@ export default function AdminPage() {
   const load = useCallback(async (headers: AdminHeaders) => {
     try {
       setOrders(await apiFetch<AdminOrder[]>("/admin/orders", { headers }));
+      const items = await apiFetch<Item[]>("/admin/items", { headers });
+      setNames(new Map(items.map((item) => [item.sku, item.name])));
       setLogin(headers);
       saveLogin(headers);
       setError(undefined);
@@ -58,12 +66,12 @@ export default function AdminPage() {
     if (saved) load(saved);
   }, [load]);
 
-  async function move(o: AdminOrder, to: OrderStage, resumeTo?: OrderStage) {
+  async function move(o: AdminOrder, to: OrderStage) {
     try {
       const updated = await apiFetch<AdminOrder>(`/admin/orders/${o.code}/status`, {
         method: "PATCH",
         headers: login,
-        json: { to: resumeTo ?? to },
+        json: { to },
       });
       setNotify(updated);
       await load(login!);
@@ -160,16 +168,18 @@ export default function AdminPage() {
                   <address className="not-italic break-words">{o.address}, {o.city}</address>
                   {o.notes && <p className="mt-1 break-words"><strong>Note:</strong> {o.notes}</p>}
                 </td>
-                <td>{o.items.map((i) => `${i.breakdown.qty} × ${i.label}`).join(", ")}</td>
-                <td>{formatPKR(o.totalPaisa)}</td>
+                <td><OrderItems code={o.code} items={o.items} names={names} adminHeaders={login} /></td>
+                <td>
+                  {formatPKR(o.totalPaisa)}<br />
+                  <span className="text-muted">{o.payment === "cod" ? "Cash on delivery" : "Bank transfer"}</span>
+                </td>
                 <td>{STAGE_LABELS[o.status]}</td>
                 <td className="flex flex-wrap gap-2">
-                  {nextStages(o.status).map((s) => (
+                  {nextStages(o).map((s) => (
                     <Button key={s} size="sm" variant={s === "cancelled" ? "ghost" : "secondary"} onClick={() => move(o, s)}>
-                      {STAGE_LABELS[s]}
+                      {o.status === "on_hold" && s !== "cancelled" ? `Resume: ${STAGE_LABELS[s]}` : STAGE_LABELS[s]}
                     </Button>
                   ))}
-                  {o.status === "on_hold" && <ResumeButton onResume={(s) => move(o, s, s)} />}
                   <a href={o.whatsappUrl} target="_blank" rel="noreferrer" className="self-center text-[#128C7E] underline">WhatsApp</a>
                 </td>
               </tr>
@@ -179,14 +189,5 @@ export default function AdminPage() {
       </div>
       </>}
     </div>
-  );
-}
-
-function ResumeButton({ onResume }: { onResume: (s: OrderStage) => void }) {
-  return (
-    <select className="h-10 rounded-full border border-muted bg-surface px-2" defaultValue="" onChange={(e) => e.target.value && onResume(e.target.value as OrderStage)}>
-      <option value="" disabled>Resume at…</option>
-      {FLOW.slice(0, 5).map((s) => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
-    </select>
   );
 }

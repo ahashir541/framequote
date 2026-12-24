@@ -5,12 +5,14 @@ import type { StudioMaterialsResponse } from "@framequote/types";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { useCart } from "@/lib/cart";
+import { useCart, type OrderPicture } from "@/lib/cart";
 import { ARTWORKS, CALLIGRAPHY, DEFAULT_ARTWORK, artBackground, artUrl } from "@/lib/artworks";
 import { apiFetch, type Breakdown, type QuoteRequest } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
 import { formatPKR } from "@/lib/format";
 import { checkPicture, fromUnit, isValidSize, MAX_IN, MIN_IN, sizeLabel, toUnit, type Unit } from "@/lib/print-size";
+import { shrinkPhoto } from "@/lib/shrink-photo";
+import { uploadPicture } from "@/lib/upload-picture";
 import { FrameAdvice } from "./FrameAdvice";
 import { FramedArt, type FrameLook } from "./FramedArt";
 import { PictureUpload, type UploadedPicture } from "./PictureUpload";
@@ -28,6 +30,8 @@ export function Studio() {
   const [upload, setUpload] = useState<UploadedPicture>();
   const [unit, setUnit] = useState<Unit>("in");
   const [added, setAdded] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState<string>();
 
   const size = /^(\d{1,2})x(\d{1,2})$/.exec(params.get("size") ?? "");
   const [widthIn, setWidthIn] = useState(size ? Number(size[1]) : 16);
@@ -125,6 +129,41 @@ export function Studio() {
   const picture = upload && art === upload.url ? upload : undefined;
   const tooBlurry = picture !== undefined && checkPicture(picture, widthIn, heightIn).level === "blocked";
 
+  /** The name of the picture in the frame, or undefined while only our example is shown. */
+  function pictureTitle(): string | undefined {
+    if (picture) return `Own picture (${picture.file.name.slice(0, 80)})`;
+    const painting = ARTWORKS.find((a) => artUrl(a.id) === art);
+    if (painting) return `${painting.title} by ${painting.artist}`;
+    const calligraphy = CALLIGRAPHY.find((c) => artUrl(c.id) === art);
+    if (calligraphy) return `${calligraphy.title} calligraphy`;
+    return materials?.pictures.find((p) => p.photoUrl === art)?.name;
+  }
+  const title = pictureTitle();
+
+  async function addToCart() {
+    if (!request || !quote) return;
+    setAdding(true);
+    setAdded(false);
+    setAddError(undefined);
+    try {
+      let chosen: OrderPicture | undefined = title ? { title } : undefined;
+      let cartArt = look.art;
+      if (picture) {
+        // The picture only exists in this tab, so the shop gets the file now and the cart keeps a small copy.
+        const uploadId = picture.uploadId ?? (await uploadPicture(picture.file));
+        setUpload((now) => (now?.url === picture.url ? { ...now, uploadId } : now)); // adding it again does not send it again
+        chosen = { title: title!, uploadId };
+        cartArt = await shrinkPhoto(picture.file, 240);
+      }
+      add({ label: `${m.name}, ${sizeLabel(widthIn, heightIn, unit)}`, request, breakdown: quote, look: { ...look, art: cartArt }, picture: chosen });
+      setAdded(true);
+    } catch (e) {
+      setAddError(e instanceof TypeError ? "Your picture could not be sent. Check your internet and try again." : (e as Error).message);
+    } finally {
+      setAdding(false);
+    }
+  }
+
   const chip = (active: boolean) =>
     cn("rounded-full border px-4 py-2 text-sm text-left", active ? "border-primary bg-primary/10 font-medium" : "border-border bg-surface");
 
@@ -155,7 +194,7 @@ export function Studio() {
                 title={`${a.title} by ${a.artist}`}
                 aria-label={`${a.title} by ${a.artist}`}
                 onClick={() => setArt(artUrl(a.id))}
-                className={`size-16 shrink-0 rounded-full bg-cover bg-center ring-offset-2 transition hover:scale-110 ${(art ?? DEFAULT_ARTWORK) === artUrl(a.id) ? "ring-2 ring-primary" : ""}`}
+                className={`size-16 shrink-0 rounded-full bg-cover bg-center ring-offset-2 transition hover:scale-110 ${art === artUrl(a.id) ? "ring-2 ring-primary" : ""}`}
                 style={{ background: artBackground(artUrl(a.id)) }}
               />
             ))}
@@ -318,20 +357,20 @@ export function Studio() {
               <dt>Hanging</dt><dd className="text-right">{formatPKR(quote.hardwarePaisa)}</dd>
             </dl>
           )}
+          <p className="mt-4 text-sm">
+            <span className="font-medium">Picture: </span>
+            {title ?? "None chosen yet. The painting in the frame is only an example."}
+          </p>
           <Button
             className="mt-4 w-full"
             size="lg"
-            disabled={!quote || !request || tooBlurry}
-            onClick={() => {
-              // An uploaded picture only exists in this tab, so the cart shows the default art instead.
-              const cartArt = look.art?.startsWith("blob:") ? undefined : look.art;
-              add({ label: `${m.name}, ${sizeLabel(widthIn, heightIn, unit)}`, request: request!, breakdown: quote!, look: { ...look, art: cartArt } });
-              setAdded(true);
-            }}
+            disabled={!quote || !request || tooBlurry || adding}
+            onClick={addToCart}
           >
-            Add to cart
+            {!adding ? "Add to cart" : picture ? "Sending your picture…" : "Adding…"}
           </Button>
           {tooBlurry && <p className="mt-2 text-center text-sm text-danger">Choose a smaller size or a bigger picture first.</p>}
+          {addError && <p role="alert" className="mt-2 text-center text-sm text-danger">{addError}</p>}
           {added && (
             <p className="mt-2 text-center text-sm text-success">
               Added. <ShopLink href="/cart" className="underline">Go to cart</ShopLink>

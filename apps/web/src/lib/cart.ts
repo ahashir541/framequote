@@ -5,12 +5,16 @@ import type { FrameLook } from "@/components/studio/FramedArt";
 import { useShop } from "@/components/shop/ShopContext";
 import type { Breakdown, QuoteRequest } from "./client-api";
 
+/** What goes in the frame. uploadId is only there for the customer's own picture. */
+export type OrderPicture = { title: string; uploadId?: string };
+
 export type CartItem = {
   id: string;
   label: string;
   request: QuoteRequest; // what we send to the API: only ids, sizes and quantity
   breakdown: Breakdown; // the price the server gave, shown to the buyer
   look: FrameLook; // how to draw the small preview
+  picture?: OrderPicture; // missing when no picture was chosen
 };
 
 // "v2" because items are saved in a new shape. Carts saved in the old shape are ignored.
