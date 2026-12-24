@@ -40,8 +40,10 @@ export type FrameProduct = {
   quantityBreaks: QuantityBreak[];
   bestSeller: boolean;
   addedOn: string; // ISO date
+  code?: string; // the supplier's code, e.g. FG006-360S
   photoUrl?: string; // a real photo, if the admin added one
   stripUrl?: string; // a strip of the real wood: previews are built from it
+  drawingUrl?: string; // a drawing of the side of the moulding, with its sizes
 };
 
 /** Response of GET /api/v1/catalog/products */
@@ -64,12 +66,18 @@ export type ProductListResponse = {
 export type StudioMoulding = {
   id: string;
   name: string;
+  code?: string;
+  description: string;
   colour: FrameColour;
+  material: FrameMaterial;
+  finish: string;
   faceWidthMm: number;
+  depthMm: number;
   pricePerFtPaisa: number;
   swatch: { light: string; base: string; dark: string };
   photoUrl?: string;
   stripUrl?: string;
+  drawingUrl?: string;
 };
 
 export type StudioMat = { id: string; name: string; hex: string; pricePerSqftPaisa: number; photoUrl?: string };

@@ -76,15 +76,21 @@ export function createCatalogRouter(source: CatalogSource): Router {
     const body: StudioMaterialsResponse = {
       mouldings: products
         .filter((product) => product.active)
-        .map(({ id, name, colour, faceWidthMm, pricePerFtPaisa, swatch, photoUrl, stripUrl }) => ({
+        .map(({ id, name, code, description, colour, material, finish, faceWidthMm, depthMm, pricePerFtPaisa, swatch, photoUrl, stripUrl, drawingUrl }) => ({
           id,
           name,
+          code,
+          description,
           colour,
+          material,
+          finish,
           faceWidthMm,
+          depthMm,
           pricePerFtPaisa,
           swatch,
           photoUrl,
           stripUrl,
+          drawingUrl,
         })),
       mats: mats.filter((mat) => mat.active).map(({ id, name, hex, pricePerSqftPaisa, photoUrl }) => ({ id, name, hex, pricePerSqftPaisa, photoUrl })),
       glazing: glazing

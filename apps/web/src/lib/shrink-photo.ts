@@ -39,15 +39,15 @@ export async function shrinkPhoto(file: File, maxSide: number): Promise<string> 
 
 /**
  * Prepares a photo of a straight strip of wood for the frame preview.
- * The result is always a lying strip: an upright photo is turned, so its left edge becomes the top.
+ * The result is always a lying strip: a tall photo is turned, so its left edge becomes the top.
+ * Supplier samples are often short, so a nearly square photo is taken as a lying strip.
  * The strip is followed by its mirror image. Repeated along a side of the frame, it then shows no joins.
  */
 export async function makeWoodStrip(file: File): Promise<string> {
   const img = await openPhoto(file);
-  const upright = img.height > img.width;
-  const long = Math.max(img.width, img.height);
-  const short = Math.min(img.width, img.height);
-  if (long < short * 2) throw new Error("This is not a long strip. Crop the photo so that only the strip of wood is left.");
+  const upright = img.height > img.width * 1.5;
+  const long = upright ? img.height : img.width;
+  const short = upright ? img.width : img.height;
 
   const scale = Math.min(1, 1000 / long, 240 / short);
   const length = Math.max(1, Math.round(long * scale));

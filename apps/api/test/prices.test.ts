@@ -192,6 +192,36 @@ describe("the wood strip of a frame", () => {
   });
 });
 
+describe("a sample of a frame", () => {
+  const SAMPLE = { ...FRAME, name: "Dark Walnut", code: "FG006-360S", description: "Gold inner line", strip: PHOTO, drawing: PHOTO };
+
+  it("reaches the studio catalogue and the frame page with its code, sizes and drawing", async () => {
+    expect((await add(SAMPLE)).status).toBe(201);
+    const shown = { code: "FG006-360S", description: "Gold inner line", material: "wood", finish: "Oiled oak", faceWidthMm: 38, depthMm: 20, stripUrl: PHOTO, drawingUrl: PHOTO };
+    expect((await studio()).mouldings.find((m: { id: string }) => m.id === "mld-dark-walnut")).toMatchObject(shown);
+    expect((await product("dark-walnut")).body).toMatchObject(shown);
+  });
+
+  it("can get its code and drawing later", async () => {
+    expect((await change("mld-walnut-classic", { code: "W-1", drawing: PHOTO })).status).toBe(200);
+    expect((await product("walnut-classic")).body).toMatchObject({ code: "W-1", drawingUrl: PHOTO });
+  });
+
+  it("never shares a code with another frame", async () => {
+    await add(SAMPLE);
+    expect((await add({ ...SAMPLE, name: "Other", code: "fg006-360s" })).status).toBe(409);
+    expect((await change("mld-walnut-classic", { code: "FG006-360S" })).status).toBe(409);
+    expect((await change("mld-dark-walnut", { code: "FG006-360S" })).status).toBe(200); // its own code
+    expect((await add({ ...FRAME, name: "No Code" })).status).toBe(201);
+    expect((await add({ ...FRAME, name: "No Code Two" })).status).toBe(201);
+  });
+
+  it("is only for frames, and the drawing must be a real photo", async () => {
+    expect((await change("mat-ivory", { drawing: PHOTO })).status).toBe(400);
+    expect((await change("mld-walnut-classic", { drawing: "https://example.com/a.png" })).status).toBe(400);
+  });
+});
+
 describe("correcting the details of an item", () => {
   it("changes a frame from the first list, and prices the new width", async () => {
     const before = (await quote()).body.breakdown.mouldingPaisa;
@@ -240,7 +270,7 @@ describe("the database tables", () => {
   it("can save and read every kind of item", async () => {
     const db = await createTestDatabase();
     const items: Item[] = [
-      { ...(FRAME as Item), sku: "mld-royal-oak", active: true, description: "", photoUrl: "https://example.com/a.jpg", stripUrl: "https://example.com/s.jpg" },
+      { ...(FRAME as Item), sku: "mld-royal-oak", active: true, description: "", photoUrl: "https://example.com/a.jpg", stripUrl: "https://example.com/s.jpg", drawingUrl: "https://example.com/d.jpg", code: "RO-1" },
       { kind: "mat", sku: "mat-sky", name: "Sky", active: true, pricePaisa: 100, hex: "#aaccee" },
       { kind: "glass", sku: "glz-museum", name: "Museum", active: true, pricePaisa: 100, description: "Clear" },
       { kind: "hanging", sku: "hw-heavy", name: "Heavy", active: false, pricePaisa: 100 },

@@ -23,7 +23,9 @@ export type Item = {
   hex?: string;
   description?: string;
   // Only frames have these.
+  code?: string;
   stripUrl?: string | null;
+  drawingUrl?: string;
   faceWidthMm?: number;
   depthMm?: number;
   material?: string;
@@ -36,7 +38,7 @@ export type Section = { kind: ItemKind; title: string; one: string; unit?: strin
 export const PHOTO_SIDE = 1000;
 
 const SECTIONS: Section[] = [
-  { kind: "frame", title: "Frames", one: "frame", unit: "per foot", photo: true },
+  { kind: "frame", title: "Frame samples", one: "sample", unit: "per foot", photo: true },
   { kind: "mat", title: "Borders (mat)", one: "border", unit: "per sq ft", photo: true },
   { kind: "glass", title: "Glass", one: "glass", unit: "per sq ft", photo: false },
   { kind: "hanging", title: "Hanging", one: "hanging item", unit: "per frame", photo: false },
@@ -70,8 +72,9 @@ export function MaterialsTab({ adminHeaders }: { adminHeaders: AdminHeaders }) {
               <AddItem section={section} adminHeaders={adminHeaders} onAdded={load} />
               {section.kind === "frame" && (
                 <p className="mt-2 text-sm text-muted">
-                  Add a <b>wood strip</b> to show the real wood in the customer&apos;s preview. Photograph one straight strip from above in good light,
-                  then crop it so that only the wood is left. Lay it flat with the outside edge of the frame on top.
+                  Customers choose from these samples in the catalogue. The <b>strip photo</b> is the picture they see, and the preview builds the
+                  frame from it. Photograph one straight strip from above in good light, then crop it so that only the wood is left. Lay it flat with
+                  the outside edge of the frame on top.
                 </p>
               )}
               {section.kind === "picture" && <p className="mt-2 text-sm text-muted">The website&apos;s own paintings are always shown too.</p>}
@@ -136,18 +139,21 @@ function ItemLine({ item: first, section, adminHeaders }: { item: Item; section:
     change(() => ({ pricePaisa: Number(rupees) * 100 }), "Price saved");
   }
 
+  const picture = item.stripUrl ?? item.photoUrl;
+
   return (
     <li className="py-3">
       <div className="flex flex-wrap items-center gap-3">
         {section.photo && (
           <span
             aria-hidden="true"
-            className="size-11 shrink-0 rounded-lg border border-border bg-cover bg-center"
-            style={item.photoUrl ? { backgroundImage: `url("${item.photoUrl}")` } : { backgroundColor: item.hex }}
+            className={cn("h-11 shrink-0 rounded-lg border border-border bg-cover", item.stripUrl ? "w-24 bg-left" : "w-11 bg-center")}
+            style={picture ? { backgroundImage: `url("${picture}")` } : { backgroundColor: item.hex }}
           />
         )}
         <label htmlFor={item.sku} className={cn("min-w-24 flex-1", !item.active && "opacity-60")}>
           <span className="block font-medium">{item.name}{!item.active && " (hidden)"}</span>
+          {item.code && <span className="block text-sm text-muted">{item.code}</span>}
           {section.unit && <span className="text-sm text-muted">Rs {section.unit}</span>}
         </label>
         {section.unit && (
@@ -183,17 +189,25 @@ function ItemLine({ item: first, section, adminHeaders }: { item: Item; section:
           />
         )}
         {section.kind === "frame" && (
-          <PhotoLink
-            text={item.stripUrl ? "Change wood strip" : "Add wood strip"}
-            name={item.name}
-            disabled={busy}
-            onPick={(file) => change(async () => ({ strip: await makeWoodStrip(file) }), "Wood strip saved")}
-          />
+          <>
+            <PhotoLink
+              text={item.stripUrl ? "Change strip photo" : "Add strip photo"}
+              name={item.name}
+              disabled={busy}
+              onPick={(file) => change(async () => ({ strip: await makeWoodStrip(file) }), "Strip photo saved")}
+            />
+            <PhotoLink
+              text={item.drawingUrl ? "Change size drawing" : "Add size drawing"}
+              name={item.name}
+              disabled={busy}
+              onPick={(file) => change(async () => ({ drawing: await shrinkPhoto(file, PHOTO_SIDE) }), "Size drawing saved")}
+            />
+          </>
         )}
         {message && <span role="status" className={message.ok ? "text-success" : "text-danger"}>{message.text}</span>}
       </div>
       {item.stripUrl && (
-        <div className="mt-3 flex items-center gap-4 text-sm">
+        <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
           {/* The same drawing the customer sees, so a bad photo is noticed at once. */}
           <FramedArt
             className="w-28 shrink-0"
@@ -207,10 +221,12 @@ function ItemLine({ item: first, section, adminHeaders }: { item: Item; section:
               art: DEFAULT_ARTWORK,
             }}
           />
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small photo from our own storage */}
+          {item.drawingUrl && <img src={item.drawingUrl} alt={`Size drawing of ${item.name}`} className="h-20 w-auto shrink-0 rounded-lg border border-border" />}
           <div>
             <p className="text-muted">Customers see this wood in the preview.</p>
-            <button type="button" disabled={busy} className="min-h-8 underline" onClick={() => change(() => ({ strip: null }), "Wood strip removed")}>
-              Remove wood strip<span className="sr-only"> of {item.name}</span>
+            <button type="button" disabled={busy} className="min-h-8 underline" onClick={() => change(() => ({ strip: null }), "Strip photo removed")}>
+              Remove strip photo<span className="sr-only"> of {item.name}</span>
             </button>
           </div>
         </div>

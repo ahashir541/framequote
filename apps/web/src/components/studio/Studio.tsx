@@ -3,17 +3,19 @@
 import { ShopLink } from "@/components/shop/ShopContext";
 import type { StudioMaterialsResponse } from "@framequote/types";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { useCart, type OrderPicture } from "@/lib/cart";
 import { ARTWORKS, CALLIGRAPHY, DEFAULT_ARTWORK, artBackground, artUrl } from "@/lib/artworks";
 import { apiFetch, type Breakdown, type QuoteRequest } from "@/lib/client-api";
 import { cn } from "@/lib/cn";
 import { formatPKR } from "@/lib/format";
+import { findSamples } from "@/lib/frame-catalogue";
 import { checkPicture, fromUnit, isValidSize, MAX_IN, MIN_IN, sizeLabel, toUnit, type Unit } from "@/lib/print-size";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 import { uploadPicture } from "@/lib/upload-picture";
 import { FrameAdvice } from "./FrameAdvice";
+import { FrameCatalogue, SamplePicture } from "./FrameCatalogue";
 import { FramedArt, type FrameLook } from "./FramedArt";
 import { PictureUpload, type UploadedPicture } from "./PictureUpload";
 import { WallPreview } from "./WallPreview";
@@ -32,6 +34,9 @@ export function Studio() {
   const [added, setAdded] = useState(false);
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string>();
+  const [catalogueOpen, setCatalogueOpen] = useState(false);
+  const preview = useRef<HTMLElement>(null);
+  const catalogueButton = useRef<HTMLButtonElement>(null);
 
   const size = /^(\d{1,2})x(\d{1,2})$/.exec(params.get("size") ?? "");
   const [widthIn, setWidthIn] = useState(size ? Number(size[1]) : 16);
@@ -54,7 +59,7 @@ export function Studio() {
         const colour = params.get("colour");
         const wanted = params.get("moulding");
         setMoulding(
-          m.mouldings.find((x) => x.id === wanted)?.id ?? m.mouldings.find((x) => x.colour === colour)?.id ?? m.mouldings[0]?.id ?? "",
+          m.mouldings.find((x) => x.id === wanted)?.id ?? m.mouldings.find((x) => x.colour === colour)?.id ?? findSamples(m.mouldings, { text: "" })[0]?.id ?? "",
         );
         setGlazing((v) => v || m.glazing[0]?.id || "");
         setHardware(m.hardware[0]?.id ?? "");
@@ -155,7 +160,7 @@ export function Studio() {
         chosen = { title: title!, uploadId };
         cartArt = await shrinkPhoto(picture.file, 240);
       }
-      add({ label: `${m.name}, ${sizeLabel(widthIn, heightIn, unit)}`, request, breakdown: quote, look: { ...look, art: cartArt }, picture: chosen });
+      add({ label: `${m.name}${m.code && m.code !== m.name ? ` (${m.code})` : ""}, ${sizeLabel(widthIn, heightIn, unit)}`, request, breakdown: quote, look: { ...look, art: cartArt }, picture: chosen });
       setAdded(true);
     } catch (e) {
       setAddError(e instanceof TypeError ? "Your picture could not be sent. Check your internet and try again." : (e as Error).message);
@@ -164,12 +169,26 @@ export function Studio() {
     }
   }
 
+  function openCatalogue() {
+    setCatalogueOpen(true);
+    preview.current?.scrollIntoView({ block: "start" }); // the preview and the samples are seen together
+  }
+
+  function closeCatalogue() {
+    setCatalogueOpen(false);
+    // Back to where the customer was, after the options are on the page again.
+    requestAnimationFrame(() => {
+      catalogueButton.current?.scrollIntoView({ block: "center" });
+      catalogueButton.current?.focus({ preventScroll: true });
+    });
+  }
+
   const chip = (active: boolean) =>
     cn("rounded-full border px-4 py-2 text-sm text-left", active ? "border-primary bg-primary/10 font-medium" : "border-border bg-surface");
 
   return (
     <div className="mt-6 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
-      <section aria-label="Preview" className="flex min-w-0 flex-col gap-3">
+      <section ref={preview} aria-label="Preview" className="flex min-w-0 scroll-mt-20 flex-col gap-3">
         <div role="tablist" className="flex flex-wrap gap-2">
           {(["studio", "wall"] as const).map((v) => (
             <button key={v} role="tab" aria-selected={view === v} className={chip(view === v)} onClick={() => setView(v)}>
@@ -242,7 +261,16 @@ export function Studio() {
         />
       </section>
 
-      <section aria-label="Options" className="flex min-w-0 flex-col gap-5">
+      {catalogueOpen && (
+        <FrameCatalogue
+          samples={materials.mouldings}
+          chosen={m}
+          price={quote && formatPKR(quote.totalPaisa)}
+          onChoose={setMoulding}
+          onClose={closeCatalogue}
+        />
+      )}
+      <section aria-label="Options" className={cn("min-w-0 flex-col gap-5", catalogueOpen ? "hidden" : "flex")}>
         <fieldset className="grid grid-cols-2 gap-3">
           <legend className="mb-2 font-medium">Artwork size</legend>
           <div className="col-span-2 flex gap-2">
@@ -268,14 +296,18 @@ export function Studio() {
 
         <fieldset>
           <legend className="mb-2 font-medium">Frame</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {materials.mouldings.map((x) => (
-              <button key={x.id} className={chip(x.id === moulding)} onClick={() => setMoulding(x.id)}>
-                <Swatch colour={x.swatch.base} photoUrl={x.photoUrl} />
-                {x.name}
-                <Rate paisa={x.pricePerFtPaisa} per="/ ft" />
+          <div className="overflow-hidden rounded-card border border-border bg-surface">
+            <SamplePicture sample={m} className="h-20 w-full" />
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+              <div className="text-sm">
+                <p className="font-medium">{m.name}</p>
+                {m.code && <p className="text-muted">{m.code}</p>}
+                <Rate paisa={m.pricePerFtPaisa} per="/ ft" />
+              </div>
+              <button ref={catalogueButton} type="button" className={buttonClasses("primary", "sm")} onClick={openCatalogue}>
+                Choose from catalogue ({materials.mouldings.length})
               </button>
-            ))}
+            </div>
           </div>
         </fieldset>
 
@@ -382,7 +414,7 @@ export function Studio() {
   );
 }
 
-/** The small square on a frame or border button: its photo if the admin added one, otherwise its colour. */
+/** The small square on a border button: its photo if the admin added one, otherwise its colour. */
 function Swatch({ colour, photoUrl }: { colour: string; photoUrl?: string }) {
   return (
     <span
